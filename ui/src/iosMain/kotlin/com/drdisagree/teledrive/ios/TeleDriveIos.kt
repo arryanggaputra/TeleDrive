@@ -1,6 +1,9 @@
 package com.drdisagree.teledrive.ios
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.ComposeUIViewController
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
@@ -28,6 +31,7 @@ import com.drdisagree.teledrive.ios.background.BackgroundTasks
 import com.drdisagree.teledrive.ios.di.iosModule
 import com.drdisagree.teledrive.ios.files.IosPendingShare
 import com.drdisagree.teledrive.ios.photos.PhotoBackupCoordinator
+import com.drdisagree.teledrive.ios.photos.PhotoBackupPromptHost
 import com.drdisagree.teledrive.ios.ui.ProvideIosPlatformActions
 import com.drdisagree.teledrive.presentation.TeleDriveApp
 import kotlinx.atomicfu.atomic
@@ -127,10 +131,13 @@ fun MainViewController(): UIViewController = ComposeUIViewController {
     }
     val pendingShare = remember { KoinPlatform.getKoin().get<PendingShare>() }
     ProvideIosPlatformActions(appVersion = TeleDriveIos.appVersion) {
-        TeleDriveApp(
-            pendingShare = pendingShare,
-            notificationDestination = null,
-            onDestinationHandled = {}
-        )
+        Box(Modifier.fillMaxSize()) {
+            TeleDriveApp(
+                pendingShare = pendingShare,
+                notificationDestination = null,
+                onDestinationHandled = {}
+            )
+            PhotoBackupPromptHost()
+        }
     }
 }

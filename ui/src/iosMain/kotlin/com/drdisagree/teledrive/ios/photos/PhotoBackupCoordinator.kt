@@ -73,8 +73,16 @@ object PhotoBackupCoordinator {
         return _access.value
     }
 
+    private var scope: CoroutineScope? = null
+
+    /** Starts a backup run now, outliving the screen that asked for it. */
+    fun backUpSoon() {
+        scope?.launch { backUpNow() }
+    }
+
     @OptIn(FlowPreview::class)
     fun start(scope: CoroutineScope) {
+        this.scope = scope
         refresh()
         scope.launch {
             combine(wanted(), activations) { wanted, _ -> wanted }.collectLatest { wanted ->
@@ -99,7 +107,8 @@ object PhotoBackupCoordinator {
         activations.value++
     }
 
-    private fun wanted(): Flow<Boolean> {
+    /** Whether backup is on and includes the photo library. */
+    internal fun wanted(): Flow<Boolean> {
         val koin = KoinPlatform.getKoin()
         val folder = PhotoLibraryExporter.cameraDir.toString()
         return combine(

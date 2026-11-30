@@ -31,4 +31,11 @@
     <string name="ios_photo_backup_allow_all_summary">Back up new photos automatically. Opens Settings › Photos.</string>
     <string name="ios_photo_backup_open_settings">Open Settings</string>
     <string name="ios_photo_backup_allow">Allow access to photos</string>
+    <string name="ios_photo_prompt_title">Back up your photos and videos</string>
+    <string name="ios_photo_prompt_body">Keep a copy in your private Telegram channel, so your memories stay safe if your phone is lost or broken.</string>
+    <string name="ios_photo_prompt_automatic">Back up new photos and videos automatically</string>
+    <string name="ios_photo_prompt_turn_on">Turn on backup</string>
+    <string name="ios_photo_prompt_open_settings">Allow access in Settings</string>
+    <string name="ios_photo_prompt_footer">You can turn backup off or change what is backed up any time in Settings › Backup.</string>
+    <string name="ios_photo_prompt_not_now">Not now</string>
 </resources>
