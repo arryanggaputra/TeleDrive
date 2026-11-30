@@ -145,7 +145,7 @@ object BackgroundTasks {
             if (!ready) return false
 
             if (settings.autoBackupEnabled) {
-                PhotoLibraryExporter.exportNew(limit = if (backup) 1_000 else 100, isStopped = isStopped)
+                // The scan copies new library photos first (PhotoLibrarySourcePreparer).
                 if (!isStopped()) koin.get<BackupRepository>().startBackup(
                     if (backup) BackupTrigger.SCHEDULED else BackupTrigger.AUTOMATIC
                 )

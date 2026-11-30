@@ -67,6 +67,7 @@ import com.drdisagree.teledrive.data.local.database.MIGRATION_8_9
 import com.drdisagree.teledrive.data.local.database.MIGRATION_9_10
 import com.drdisagree.teledrive.data.local.database.TeleDriveDatabase
 import com.drdisagree.teledrive.data.local.database.daosModule
+import com.drdisagree.teledrive.data.repository.BackupSourcePreparer
 import com.drdisagree.teledrive.data.repository.LocalDataWiper
 import com.drdisagree.teledrive.data.repository.repositoryModule
 import com.drdisagree.teledrive.domain.usecase.useCaseModule
@@ -85,6 +86,7 @@ import com.drdisagree.teledrive.ios.media.MediaStreamServer
 import com.drdisagree.teledrive.ios.media.NoopThumbnailMemoryCache
 import com.drdisagree.teledrive.ios.network.IosNetworkMonitor
 import com.drdisagree.teledrive.ios.permissions.IosPermissionChecker
+import com.drdisagree.teledrive.ios.photos.PhotoLibrarySourcePreparer
 import com.drdisagree.teledrive.ios.power.IosPowerMonitor
 import com.drdisagree.teledrive.ios.transfer.IosBackupResumeScheduler
 import com.drdisagree.teledrive.ios.transfer.IosDamagedUploadNotifier
@@ -151,6 +153,7 @@ fun iosModule(
     singleOf(::IosMaintenanceScheduler) bind MaintenanceScheduler::class
     singleOf(::IosLocalDataWiper) bind LocalDataWiper::class
     singleOf(::IosPublishScheduler) bind PublishScheduler::class
+    singleOf(::PhotoLibrarySourcePreparer) bind BackupSourcePreparer::class
     single<TelegramClient> {
         TdJsonTelegramClient(
             transport = transport,

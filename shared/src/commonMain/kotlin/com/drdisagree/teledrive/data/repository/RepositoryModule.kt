@@ -32,7 +32,13 @@ val repositoryModule = module {
     singleOf(::FileRepositoryImpl) bind FileRepository::class
     singleOf(::TrashRepositoryImpl) bind TrashRepository::class
     singleOf(::TransferRepositoryImpl) bind TransferRepository::class
-    singleOf(::BackupRepositoryImpl) bind BackupRepository::class
+    single {
+        BackupRepositoryImpl(
+            get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(),
+            get(), get(),
+            sourcePreparer = getOrNull<BackupSourcePreparer>() ?: BackupSourcePreparer.None
+        )
+    } bind BackupRepository::class
     singleOf(::ExclusionRepositoryImpl) bind ExclusionRepository::class
     singleOf(::TelegramAuthRepositoryImpl) bind TelegramAuthRepository::class
     singleOf(::TelegramSession)

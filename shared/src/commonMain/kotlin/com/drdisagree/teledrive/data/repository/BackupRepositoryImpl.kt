@@ -58,7 +58,8 @@ class BackupRepositoryImpl(
     private val fileRepository: FileRepository,
     private val channelRepository: ChannelRepository,
     private val storagePaths: AppStoragePaths,
-    private val dispatchers: DispatcherProvider
+    private val dispatchers: DispatcherProvider,
+    private val sourcePreparer: BackupSourcePreparer = BackupSourcePreparer.None
 ) : BackupRepository {
 
     private val scanLock = Mutex()
@@ -90,6 +91,11 @@ class BackupRepositoryImpl(
                             "or upload files from Files."
                 )
             )
+        }
+
+        if (activeChatId != null) {
+            runCatching { sourcePreparer.prepare(trigger, activeChatId, folders) }
+                .onFailure { SafeLog.w(TAG, "Could not prepare backup sources", it) }
         }
 
         backupDao.deleteOrphanedRecords()
