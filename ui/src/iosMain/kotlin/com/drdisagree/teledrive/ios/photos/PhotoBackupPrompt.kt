@@ -46,13 +46,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.MarqueeSpacing
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.sp
 import com.drdisagree.teledrive.core.common.SafeLog
 import com.drdisagree.teledrive.core.security.AppLockManager
 import com.drdisagree.teledrive.core.transfer.MaintenanceScheduler
@@ -209,90 +220,104 @@ private fun PhotoBackupPrompt(onDone: () -> Unit) {
             // Keeps taps from reaching the app underneath.
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
     ) {
-        Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-            IconButton(
-                onClick = onDone,
-                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
-            ) {
-                Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.ios_photo_prompt_not_now))
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.fillMaxSize().safeDrawingPadding()
+        ) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                IconButton(onClick = onDone, modifier = Modifier.align(Alignment.CenterEnd)) {
+                    Icon(
+                        Icons.Filled.Close,
+                        contentDescription = stringResource(Res.string.ios_photo_prompt_not_now)
+                    )
+                }
             }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxSize().padding(top = 56.dp, bottom = 16.dp)
+            Spacer(Modifier.weight(0.6f))
+            PhotoStrip(granted = access.granted)
+            Spacer(Modifier.height(36.dp))
+            Text(
+                text = stringResource(Res.string.ios_photo_prompt_title),
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.sp
+                ),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 32.dp)
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = stringResource(Res.string.ios_photo_prompt_body),
+                style = MaterialTheme.typography.bodyLarge.copy(letterSpacing = 0.sp, lineHeight = 22.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 36.dp)
+            )
+            Spacer(Modifier.weight(1f))
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)
             ) {
-                Spacer(Modifier.weight(1f))
-                PhotoStrip(granted = access.granted)
-                Spacer(Modifier.height(40.dp))
-                Text(
-                    text = stringResource(Res.string.ios_photo_prompt_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 32.dp)
-                )
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    text = stringResource(Res.string.ios_photo_prompt_body),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 32.dp)
-                )
-                Spacer(Modifier.weight(1f))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
-                        .fillMaxWidth()
                         .clickable { automatic = !automatic }
-                        .padding(horizontal = 32.dp, vertical = 12.dp)
+                        .padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp)
                 ) {
                     Text(
                         text = stringResource(Res.string.ios_photo_prompt_automatic),
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = MaterialTheme.typography.bodyLarge.copy(letterSpacing = 0.sp),
                         modifier = Modifier.weight(1f)
                     )
-                    Spacer(Modifier.width(16.dp))
+                    Spacer(Modifier.width(12.dp))
                     Switch(checked = automatic, onCheckedChange = { automatic = it })
                 }
-                Spacer(Modifier.height(16.dp))
-                Button(
-                    onClick = turnOn,
-                    enabled = !working,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(56.dp)
-                ) {
-                    if (working) {
-                        CircularProgressIndicator(
-                            strokeWidth = 2.dp,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    } else {
-                        Text(
-                            stringResource(
-                                if (access == PhotoAccess.DENIED) {
-                                    Res.string.ios_photo_prompt_open_settings
-                                } else {
-                                    Res.string.ios_photo_prompt_turn_on
-                                }
-                            ),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    }
-                }
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    text = stringResource(Res.string.ios_photo_prompt_footer),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 32.dp)
-                )
             }
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = turnOn,
+                enabled = !working,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(56.dp)
+            ) {
+                if (working) {
+                    CircularProgressIndicator(
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                } else {
+                    Text(
+                        stringResource(
+                            if (access == PhotoAccess.DENIED) {
+                                Res.string.ios_photo_prompt_open_settings
+                            } else {
+                                Res.string.ios_photo_prompt_turn_on
+                            }
+                        ),
+                        style = MaterialTheme.typography.titleMedium.copy(letterSpacing = 0.sp)
+                    )
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = stringResource(Res.string.ios_photo_prompt_footer),
+                style = MaterialTheme.typography.bodySmall.copy(letterSpacing = 0.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 40.dp)
+            )
+            Spacer(Modifier.height(12.dp))
         }
     }
 }
 
+private const val TILES_PER_ROW = 10
+
 /**
- * Two slowly drifting rows of the newest photos, each marked as not backed up yet. iOS shows the app
- * no photos before access is granted, so until then the tiles are placeholders.
+ * Two rows of the newest photos drifting in opposite directions, each marked as not backed up yet,
+ * fading out at the screen edges. Photos repeat when there are too few to fill a row, so the rows
+ * always overflow and keep moving. iOS shows the app no photos before access is granted, so until
+ * then the tiles are placeholders.
  */
 @Composable
 private fun PhotoStrip(granted: Boolean) {
@@ -300,38 +325,61 @@ private fun PhotoStrip(granted: Boolean) {
     LaunchedEffect(granted) {
         if (granted && photos.isEmpty()) photos.addAll(recentPhotos(TILE_COUNT))
     }
-    val tiles: List<ImageBitmap?> = if (photos.isEmpty()) List(TILE_COUNT) { null } else photos
-    val half = (tiles.size + 1) / 2
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TileRow(tiles.take(half), velocity = 18)
-        TileRow(tiles.drop(half).ifEmpty { tiles }, velocity = 24)
+    val source: List<ImageBitmap?> = photos.ifEmpty { List(TILE_COUNT) { null } }
+    val top = List(TILES_PER_ROW) { source[it % source.size] }
+    // The second row starts halfway through, so the rows do not mirror each other.
+    val bottom = List(TILES_PER_ROW) { source[(it + source.size / 2 + 1) % source.size] }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    brush = Brush.horizontalGradient(
+                        0f to Color.Transparent,
+                        0.1f to Color.Black,
+                        0.9f to Color.Black,
+                        1f to Color.Transparent
+                    ),
+                    blendMode = BlendMode.DstIn
+                )
+            }
+    ) {
+        TileRow(top, reverse = false, seed = 0)
+        TileRow(bottom, reverse = true, seed = 1)
     }
 }
 
 @Composable
-private fun TileRow(tiles: List<ImageBitmap?>, velocity: Int) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .basicMarquee(
-                iterations = Int.MAX_VALUE,
-                initialDelayMillis = 0,
-                repeatDelayMillis = 0,
-                velocity = velocity.dp
-            )
-    ) {
-        tiles.forEachIndexed { index, image -> Tile(image, index) }
+private fun TileRow(tiles: List<ImageBitmap?>, reverse: Boolean, seed: Int) {
+    // A right-to-left layout makes the marquee run the other way.
+    val direction = if (reverse) LayoutDirection.Rtl else LayoutDirection.Ltr
+    CompositionLocalProvider(LocalLayoutDirection provides direction) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .basicMarquee(
+                    iterations = Int.MAX_VALUE,
+                    initialDelayMillis = 0,
+                    repeatDelayMillis = 0,
+                    spacing = MarqueeSpacing(10.dp),
+                    velocity = 20.dp
+                )
+        ) {
+            tiles.forEachIndexed { index, image -> Tile(image, index + seed) }
+        }
     }
 }
 
 @Composable
 private fun Tile(image: ImageBitmap?, index: Int) {
-    val shape = RoundedCornerShape(14.dp)
     Box(
         modifier = Modifier
-            .size(116.dp)
-            .clip(shape)
+            .size(112.dp)
+            .clip(RoundedCornerShape(18.dp))
             .background(placeholderColor(index))
     ) {
         if (image != null) {
@@ -345,20 +393,25 @@ private fun Tile(image: ImageBitmap?, index: Int) {
             Icon(
                 Icons.Outlined.Image,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                modifier = Modifier.align(Alignment.Center).size(36.dp)
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                modifier = Modifier.align(Alignment.Center).size(34.dp)
             )
         }
-        Icon(
-            Icons.Filled.CloudOff,
-            contentDescription = null,
-            tint = Color.White,
+        Box(
+            contentAlignment = Alignment.Center,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(8.dp)
-                .size(20.dp)
-                .shadow(elevation = 2.dp, shape = RoundedCornerShape(50))
-        )
+                .padding(7.dp)
+                .size(26.dp)
+                .background(Color.Black.copy(alpha = 0.45f), CircleShape)
+        ) {
+            Icon(
+                Icons.Filled.CloudOff,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(15.dp)
+            )
+        }
     }
 }
 
