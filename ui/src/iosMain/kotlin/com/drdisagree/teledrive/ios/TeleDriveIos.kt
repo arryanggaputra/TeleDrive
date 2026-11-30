@@ -27,6 +27,7 @@ import com.drdisagree.teledrive.domain.repository.TrashRepository
 import com.drdisagree.teledrive.ios.background.BackgroundTasks
 import com.drdisagree.teledrive.ios.di.iosModule
 import com.drdisagree.teledrive.ios.files.IosPendingShare
+import com.drdisagree.teledrive.ios.photos.PhotoBackupCoordinator
 import com.drdisagree.teledrive.ios.ui.ProvideIosPlatformActions
 import com.drdisagree.teledrive.presentation.TeleDriveApp
 import kotlinx.atomicfu.atomic
@@ -84,6 +85,7 @@ object TeleDriveIos {
             koin.get<PublishScheduler>().kick()
             runCatching { koin.get<TrashRepository>().repairTrashTree() }
         }
+        PhotoBackupCoordinator.start(scope)
     }
 
     fun registerBackgroundTasks() = BackgroundTasks.register()
@@ -93,6 +95,7 @@ object TeleDriveIos {
         if (!started.value) return
         val koin = KoinPlatform.getKoin()
         koin.get<IosPendingShare>().collectSharedInbox()
+        PhotoBackupCoordinator.onBecameActive()
         scope.launch {
             val prefs = koin.get<SettingsRepository>().preferences.first()
             koin.get<TransferScheduler>().kick(allowMetered = !prefs.backupWifiOnly)

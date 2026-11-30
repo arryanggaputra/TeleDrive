@@ -19,4 +19,16 @@
     <string name="transfer_error_verify_failed">The downloaded file doesn't match the original. Try downloading it again.</string>
     <string name="transfer_error_destination_full">Not enough free space where downloads are saved. Needs %1$s.</string>
     <string name="transfer_error_cache_full">Not enough free space for TeleDrive's temporary files. Needs %1$s.</string>
+    <string name="ios_photo_backup_title">Photo library</string>
+    <string name="ios_photo_backup_off">Back up photos and videos from your library</string>
+    <string name="ios_photo_backup_all">All photos and videos, including new ones</string>
+    <string name="ios_photo_backup_limited">Only the photos you selected</string>
+    <string name="ios_photo_backup_denied">TeleDrive can\'t see your photos. Allow access in Settings.</string>
+    <string name="ios_photo_backup_waiting">Waiting for access to your photos</string>
+    <string name="ios_photo_backup_choose">Choose photos to back up</string>
+    <string name="ios_photo_backup_choose_summary">New photos are backed up only after you add them here</string>
+    <string name="ios_photo_backup_allow_all">Allow access to all photos</string>
+    <string name="ios_photo_backup_allow_all_summary">Back up new photos automatically. Opens Settings › Photos.</string>
+    <string name="ios_photo_backup_open_settings">Open Settings</string>
+    <string name="ios_photo_backup_allow">Allow access to photos</string>
 </resources>

@@ -20,6 +20,7 @@ import com.drdisagree.teledrive.presentation.platform.LocalFileSharer
 import com.drdisagree.teledrive.presentation.platform.LocalFolderPicker
 import com.drdisagree.teledrive.presentation.platform.LocalMultiFilePicker
 import com.drdisagree.teledrive.presentation.platform.LocalPermissionRequester
+import com.drdisagree.teledrive.presentation.platform.LocalPlatformBackupSources
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformCapabilities
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformScreens
 import com.drdisagree.teledrive.presentation.platform.LocalSystemScreens
@@ -33,7 +34,8 @@ import com.drdisagree.teledrive.presentation.platform.PlatformScreens
 import com.drdisagree.teledrive.presentation.platform.SystemScreens
 import com.drdisagree.teledrive.presentation.platform.TelegramLinkOpener
 import com.drdisagree.teledrive.presentation.platform.UrlOpener
-import com.drdisagree.teledrive.ios.photos.PhotoLibraryExporter
+import com.drdisagree.teledrive.ios.photos.PhotoBackupCoordinator
+import com.drdisagree.teledrive.ios.photos.PhotoLibraryBackupSource
 import com.drdisagree.teledrive.ios.dispatchMain
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.common_cancel
@@ -97,7 +99,7 @@ fun ProvideIosPlatformActions(appVersion: String, content: @Composable () -> Uni
         PermissionRequester { _, onDone ->
             // Backup reads the photo library; that is the one permission the app asks for.
             MainScope().launch {
-                PhotoLibraryExporter.requestAccess()
+                PhotoBackupCoordinator.requestAccess()
                 onDone()
             }
         }
@@ -152,6 +154,7 @@ fun ProvideIosPlatformActions(appVersion: String, content: @Composable () -> Uni
         LocalDownloadLocationConfigurable provides false,
         LocalPlatformScreens provides IosPlatformScreens,
         LocalPlatformCapabilities provides capabilities,
+        LocalPlatformBackupSources provides listOf(PhotoLibraryBackupSource),
         content = content
     )
 }

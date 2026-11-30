@@ -178,6 +178,7 @@ import com.drdisagree.teledrive.resources.settings_download_location_reset
 import com.drdisagree.teledrive.resources.settings_free_up_none
 import com.drdisagree.teledrive.resources.settings_free_up_subtitle
 import com.drdisagree.teledrive.presentation.platform.LocalDeleteConsentLauncher
+import com.drdisagree.teledrive.presentation.platform.LocalPlatformBackupSources
 import com.drdisagree.teledrive.presentation.platform.LocalStandardFolders
 import com.drdisagree.teledrive.presentation.platform.LocalDeviceOwnerGate
 import com.drdisagree.teledrive.presentation.platform.LocalFileSharer
@@ -545,8 +546,25 @@ private fun BackupSection(
 
     val standardFolders = LocalStandardFolders.current
     val standardPaths = standardFolders.map { it.path }.toSet()
-    val customFolders = backupFolders.filterNot { it in standardPaths }
+    val platformSources = LocalPlatformBackupSources.current
+    val sourcePaths = platformSources.map { it.folderPath }.toSet()
+    val customFolders = backupFolders.filterNot { it in standardPaths || it in sourcePaths }
     SettingsGroup {
+        platformSources.forEach { source ->
+            with(source) {
+                rows(included = source.folderPath in backupFolders) { include ->
+                    if (include) {
+                        viewModel.addBackupFolder(source.folderPath)
+                        // Turning a source on is asking for it to be backed up.
+                        if (!prefs.autoBackupEnabled) {
+                            viewModel.update { it.copy(autoBackupEnabled = true) }
+                        }
+                    } else {
+                        viewModel.removeBackupFolder(source.folderPath)
+                    }
+                }
+            }
+        }
         standardFolders.forEach { folder ->
             add {
                 SettingsSwitchRow(

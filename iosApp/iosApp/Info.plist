@@ -62,6 +62,8 @@
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>TeleDrive backs up your photos and videos to your private Telegram channel.</string>
+	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
+	<true/>
 	<key>NSFaceIDUsageDescription</key>
 	<string>TeleDrive uses Face ID to unlock the app when app lock is on.</string>
 	<key>LSApplicationQueriesSchemes</key>
