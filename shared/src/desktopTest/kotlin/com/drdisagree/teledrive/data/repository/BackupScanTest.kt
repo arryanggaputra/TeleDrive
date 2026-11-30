@@ -28,6 +28,8 @@ import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -145,7 +147,7 @@ class BackupScanTest {
                 fileId = fileId,
                 sizeBytes = source.length(),
                 modifiedAt = source.lastModified(),
-                contentHash = Hashing.sha256(source),
+                contentHash = Hashing.sha256(source.toOkioPath()),
                 backedUpAt = 1,
                 chatId = TEST_CHAT
             )
@@ -175,8 +177,8 @@ class BackupScanTest {
     )
 
     private val paths = object : AppStoragePaths by unused() {
-        override val filesDir: File = root
-        override val externalStorageRoot: File = root
+        override val filesDir: Path = (root).toOkioPath()
+        override val externalStorageRoot: Path = (root).toOkioPath()
     }
 
     private fun backups(exclude: String?, capturedAt: Long? = null) = BackupRepositoryImpl(
@@ -196,7 +198,7 @@ class BackupScanTest {
         settingsRepository = harness.settings,
         decideBackupAction = DecideBackupActionUseCase(EvaluateExclusionsUseCase()),
         mediaMetadataExtractor = object : MediaMetadataExtractor {
-            override fun extract(file: File, mimeType: String) =
+            override fun extract(file: Path, mimeType: String) =
                 MediaInfo(null, null, null, capturedAt)
         },
         folderPathResolver = harness.folderPaths,

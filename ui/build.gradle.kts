@@ -21,13 +21,32 @@ kotlin {
 
     jvm("desktop")
 
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "TeleDriveUi"
+            isStatic = true
+            export(project(":shared"))
+        }
+    }
+
     sourceSets {
         val jvmCommonMain = create("jvmCommonMain") {
             dependsOn(commonMain.get())
             dependencies {
-                implementation(libs.zip4j)
+                implementation(libs.zxing.core)
             }
         }
+        val iosMain = create("iosMain") {
+            dependsOn(commonMain.get())
+            dependencies {
+                implementation(libs.qrcode.kotlin)
+                implementation(libs.telephoto.zoomable)
+            }
+        }
+        listOf(iosMain, getByName("iosArm64Main"), getByName("iosSimulatorArm64Main"))
+            .forEach { it.languageSettings.optIn("kotlinx.cinterop.ExperimentalForeignApi") }
+        named("iosArm64Main") { dependsOn(iosMain) }
+        named("iosSimulatorArm64Main") { dependsOn(iosMain) }
         named("androidMain") {
             dependsOn(jvmCommonMain)
             dependencies {
@@ -66,7 +85,6 @@ kotlin {
                 api(libs.androidx.paging.compose)
                 api(libs.coil.compose)
                 implementation(libs.kotlinx.serialization.json)
-                implementation(libs.zxing.core)
             }
         }
     }

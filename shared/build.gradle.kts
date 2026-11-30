@@ -20,6 +20,13 @@ kotlin {
 
     jvm("desktop")
 
+    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
+        target.binaries.framework {
+            baseName = "TeleDriveShared"
+            isStatic = true
+        }
+    }
+
     sourceSets {
         commonMain {
             dependencies {
@@ -32,6 +39,14 @@ kotlin {
                 api(libs.androidx.room.paging)
                 api(libs.androidx.sqlite.bundled)
                 api(libs.androidx.datastore.preferences.core)
+                api(libs.okio)
+                api(libs.atomicfu)
+                api(libs.kotlinx.datetime)
+            }
+        }
+        commonTest {
+            dependencies {
+                implementation(kotlin("test"))
             }
         }
         val jvmCommonMain = create("jvmCommonMain") {
@@ -60,6 +75,20 @@ kotlin {
                 implementation("it.tdlight:tdlight-natives:${libs.versions.tdlightNatives.get()}:$nativesClassifier")
             }
         }
+        val iosMain = create("iosMain") {
+            dependsOn(commonMain.get())
+            dependencies {
+                implementation(libs.ktor.client.core)
+                implementation(libs.ktor.client.darwin)
+                implementation(libs.ktor.network)
+                implementation(libs.cryptography.core)
+                implementation(libs.cryptography.provider.optimal)
+            }
+        }
+        listOf(iosMain, getByName("iosArm64Main"), getByName("iosSimulatorArm64Main"))
+            .forEach { it.languageSettings.optIn("kotlinx.cinterop.ExperimentalForeignApi") }
+        named("iosArm64Main") { dependsOn(iosMain) }
+        named("iosSimulatorArm64Main") { dependsOn(iosMain) }
         named("desktopTest") {
             dependsOn(jvmCommonTest)
             dependencies {
@@ -76,4 +105,6 @@ room {
 dependencies {
     add("kspAndroid", libs.androidx.room.compiler)
     add("kspDesktop", libs.androidx.room.compiler)
+    add("kspIosArm64", libs.androidx.room.compiler)
+    add("kspIosSimulatorArm64", libs.androidx.room.compiler)
 }

@@ -5,6 +5,7 @@ import com.drdisagree.teledrive.core.crypto.WrappedKeyRepository
 import com.drdisagree.teledrive.core.telegram.RemoteDocument
 import com.drdisagree.teledrive.core.telegram.TelegramClient
 import com.drdisagree.teledrive.core.telegram.TelegramFileInfo
+import com.drdisagree.teledrive.testing.okio
 import com.drdisagree.teledrive.testing.unused
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -14,6 +15,7 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -40,7 +42,7 @@ class UploadVerifierTest {
     fun `an encrypted part that decrypts to the local bytes is verified`() = runBlocking {
         val piece = store(offset = 1024 * 1024, size = 2L * 1024 * 1024, encrypt = true)
 
-        assertEquals(UploadCheck.VERIFIED, verifier().verify(source, listOf(piece), true))
+        assertEquals(UploadCheck.VERIFIED, verifier().verify(source.toOkioPath(), listOf(piece), true))
     }
 
     @Test
@@ -50,7 +52,7 @@ class UploadVerifierTest {
         val otherKey = ByteArray(32) { 9 }
         assertEquals(
             UploadCheck.DAMAGED,
-            verifier(otherKey).verify(source, listOf(piece), true)
+            verifier(otherKey).verify(source.toOkioPath(), listOf(piece), true)
         )
     }
 
@@ -59,7 +61,7 @@ class UploadVerifierTest {
         val piece = store(offset = 0, size = 1024 * 1024, encrypt = false)
         reportedSize -= 1
 
-        assertEquals(UploadCheck.DAMAGED, verifier().verify(source, listOf(piece), false))
+        assertEquals(UploadCheck.DAMAGED, verifier().verify(source.toOkioPath(), listOf(piece), false))
     }
 
     @Test
@@ -67,14 +69,14 @@ class UploadVerifierTest {
         val piece = store(offset = 0, size = 1024 * 1024, encrypt = false)
             .copy(plainOffset = 2L * 1024 * 1024)
 
-        assertEquals(UploadCheck.DAMAGED, verifier().verify(source, listOf(piece), false))
+        assertEquals(UploadCheck.DAMAGED, verifier().verify(source.toOkioPath(), listOf(piece), false))
     }
 
     @Test
     fun `a plain part matching the local bytes is verified`() = runBlocking {
         val piece = store(offset = 2L * 1024 * 1024, size = 1024 * 1024 + 99, encrypt = false)
 
-        assertEquals(UploadCheck.VERIFIED, verifier().verify(source, listOf(piece), false))
+        assertEquals(UploadCheck.VERIFIED, verifier().verify(source.toOkioPath(), listOf(piece), false))
     }
 
     @Test
@@ -82,14 +84,14 @@ class UploadVerifierTest {
         val piece = store(offset = 0, size = 1024 * 1024, encrypt = true)
         arrives = false
 
-        assertEquals(UploadCheck.UNVERIFIED, verifier().verify(source, listOf(piece), true))
+        assertEquals(UploadCheck.UNVERIFIED, verifier().verify(source.toOkioPath(), listOf(piece), true))
     }
 
     private fun store(offset: Long, size: Long, encrypt: Boolean): UploadedPiece {
         val plain = original.copyOfRange(offset.toInt(), (offset + size).toInt())
         stored = if (encrypt) {
             ByteArrayOutputStream().also { out ->
-                crypto.encryptStream(key, plain.inputStream(), out)
+                crypto.encryptStream(key, plain.inputStream().okio(), out.okio())
             }.toByteArray()
         } else {
             plain

@@ -1,13 +1,13 @@
 package com.drdisagree.teledrive.core.media
 
-import java.util.TimeZone
+import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class CaptureTimeTest {
 
-    private val dhaka = TimeZone.getTimeZone("Asia/Dhaka")
+    private val dhaka = TimeZone.of("Asia/Dhaka")
 
     @Test
     fun `an exif time without an offset is read in the device's zone`() {

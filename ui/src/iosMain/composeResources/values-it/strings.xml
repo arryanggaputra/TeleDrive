@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="preview_open_externally">Apri con l\'app di sistema</string>
+    <string name="preview_open_failed">Impossibile aprire il file con un\'app di sistema</string>
+    <string name="transfer_error_key_missing">Chiave di crittografia mancante. Ripristinala nelle Impostazioni.</string>
+    <string name="transfer_error_no_file_reference">Il trasferimento non contiene alcun riferimento al file</string>
+    <string name="transfer_error_file_record_missing">Record del file mancante</string>
+    <string name="transfer_error_no_local_copy">Nessuna copia locale da caricare</string>
+    <string name="transfer_error_local_file_gone">Il file locale non è più presente</string>
+    <string name="transfer_error_upload_ended">Caricamento terminato in modo imprevisto</string>
+    <string name="transfer_error_upload_stalled">Il caricamento ha smesso di rispondere</string>
+    <string name="transfer_error_upload_damaged">Il caricamento non corrisponde al file originale. Riprova per caricarlo di nuovo.</string>
+    <string name="transfer_error_download_ended">Download terminato in modo imprevisto</string>
+    <string name="transfer_error_download_stalled">Il download ha smesso di rispondere</string>
+    <string name="transfer_error_downloaded_missing">File scaricato mancante</string>
+    <string name="transfer_error_no_remote_copy">Il file non ha una copia remota</string>
+    <string name="transfer_error_decryption_failed">Decrittografia non riuscita</string>
+    <string name="transfer_error_save_failed">Impossibile salvare il file scaricato</string>
+    <string name="transfer_error_verify_failed">Il file scaricato non corrisponde all'originale. Prova a scaricarlo di nuovo.</string>
+    <string name="transfer_error_destination_full">Spazio insufficiente nella destinazione dei download. Sono necessari %1$s .</string>
+    <string name="transfer_error_cache_full">Spazio libero insufficiente per i file temporanei di TeleDrive. Sono necessari %1$s.</string>
+</resources>

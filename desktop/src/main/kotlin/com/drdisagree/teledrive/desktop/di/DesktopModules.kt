@@ -157,7 +157,7 @@ val desktopModule = module {
     single<DataStore<Preferences>> {
         val storagePaths = get<AppStoragePaths>()
         PreferenceDataStoreFactory.createWithPath {
-            File(File(storagePaths.filesDir, "datastore"), "settings.preferences_pb")
+            File(File(storagePaths.filesDir.toFile(), "datastore"), "settings.preferences_pb")
                 .apply { parentFile?.mkdirs() }
                 .toOkioPath()
         }
@@ -165,7 +165,7 @@ val desktopModule = module {
     single<TeleDriveDatabase> {
         val storagePaths = get<AppStoragePaths>()
         Room.databaseBuilder<TeleDriveDatabase>(
-            name = File(storagePaths.filesDir, "teledrive.db").absolutePath
+            name = File(storagePaths.filesDir.toFile(), "teledrive.db").absolutePath
         )
             .addMigrations(
                 MIGRATION_1_2,

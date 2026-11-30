@@ -81,6 +81,6 @@ internal class SyncHarness : AutoCloseable {
         database.close()
         dbFile.delete()
         telegram.cleanUp()
-        storagePaths.cacheDir.deleteRecursively()
+        storagePaths.cacheDir.toFile().deleteRecursively()
     }
 }

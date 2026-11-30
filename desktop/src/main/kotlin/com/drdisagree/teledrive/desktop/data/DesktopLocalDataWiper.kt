@@ -12,7 +12,7 @@ class DesktopLocalDataWiper(
 
     override suspend fun wipe() {
         runCatching { database.close() }
-        val files = storagePaths.filesDir
+        val files = storagePaths.filesDir.toFile()
         for (name in WIPED_DIRS) {
             runCatching { File(files, name).deleteRecursively() }
         }
@@ -21,7 +21,7 @@ class DesktopLocalDataWiper(
                 runCatching { file.delete() }
             }
         }
-        runCatching { storagePaths.cacheDir.deleteRecursively() }
+        runCatching { storagePaths.cacheDir.toFile().deleteRecursively() }
     }
 
     private companion object {

@@ -34,10 +34,10 @@ class DesktopFileImporter(
         expandDirectory(reference) ?: listOf(ImportSource(reference, ""))
 
     override fun isStaged(path: String): Boolean =
-        File(path).parentFile == File(storagePaths.filesDir, IMPORT_DIR)
+        File(path).parentFile == File(storagePaths.filesDir.toFile(), IMPORT_DIR)
 
     override fun sweepOrphans(referencedPaths: Set<String>) {
-        val staged = File(storagePaths.filesDir, IMPORT_DIR).listFiles() ?: return
+        val staged = File(storagePaths.filesDir.toFile(), IMPORT_DIR).listFiles() ?: return
         staged.filter { it.isFile && it.absolutePath !in referencedPaths }
             .forEach { it.delete() }
     }

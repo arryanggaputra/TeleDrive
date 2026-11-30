@@ -2,6 +2,8 @@ package com.drdisagree.teledrive.desktop.files
 
 import com.drdisagree.teledrive.core.files.AppStoragePaths
 import java.io.File
+import okio.Path
+import okio.Path.Companion.toOkioPath
 
 class DesktopStoragePaths : AppStoragePaths {
 
@@ -19,13 +21,13 @@ class DesktopStoragePaths : AppStoragePaths {
         File(base, "TeleDrive").apply { mkdirs() }
     }
 
-    override val filesDir: File
-        get() = File(root, "files").apply { mkdirs() }
+    override val filesDir: Path
+        get() = File(root, "files").apply { mkdirs() }.toOkioPath()
 
-    override val cacheDir: File
-        get() = File(root, "cache").apply { mkdirs() }
+    override val cacheDir: Path
+        get() = File(root, "cache").apply { mkdirs() }.toOkioPath()
 
-    override val externalCacheDir: File? = null
+    override val externalCacheDir: Path? = null
 
-    override val externalStorageRoot: File? = null
+    override val externalStorageRoot: Path? = null
 }

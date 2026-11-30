@@ -22,11 +22,13 @@ import com.drdisagree.teledrive.data.local.dao.ThumbnailDao
 import com.drdisagree.teledrive.data.local.entity.FileEntity
 import com.drdisagree.teledrive.data.local.entity.ThumbnailEntity
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
+import java.io.ByteArrayOutputStream
+import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import java.io.ByteArrayOutputStream
-import java.io.File
+import okio.Path
+import okio.Path.Companion.toOkioPath
 
 /**
  * Cache files are sealed when thumbnail encryption is on, so private media never sits readable in
@@ -65,7 +67,10 @@ class AndroidThumbnailStore(
         return generationSemaphore.withPermit { generate(fileId) }
     }
 
-    override suspend fun uploadThumbnailFile(fileId: String): File? {
+    override suspend fun uploadThumbnailFile(fileId: String): Path? =
+        uploadThumbnailJavaFile(fileId)?.toOkioPath()
+
+    private suspend fun uploadThumbnailJavaFile(fileId: String): File? {
         val bytes = thumbnailBytes(fileId) ?: return null
         val dir = File(context.cacheDir, "upload-thumbs").apply { mkdirs() }
         val target = File(dir, "$fileId.jpg")
@@ -104,7 +109,10 @@ class AndroidThumbnailStore(
         return save(fileId, jpegBytes)
     }
 
-    override suspend fun storeFromDecrypted(fileId: String, plain: File) {
+    override suspend fun storeFromDecrypted(fileId: String, plain: Path) =
+        storeFromDecrypted(fileId, plain.toFile())
+
+    private suspend fun storeFromDecrypted(fileId: String, plain: File) {
         if (hasThumbnail(fileId)) return
         val entity = fileDao.byId(fileId) ?: return
         generationSemaphore.withPermit {
@@ -221,7 +229,7 @@ class AndroidThumbnailStore(
 
         if (bitmapFromPm != null) return bitmapFromPm
 
-        val bytes = ApkIconExtractor.extractIconBytes(file) ?: return null
+        val bytes = ApkIconExtractor.extractIconBytes(file.toOkioPath()) ?: return null
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
     }
 

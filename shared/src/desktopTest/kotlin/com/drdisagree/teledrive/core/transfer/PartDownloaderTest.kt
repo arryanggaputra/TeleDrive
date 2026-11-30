@@ -7,6 +7,7 @@ import com.drdisagree.teledrive.core.telegram.TelegramClient
 import com.drdisagree.teledrive.core.telegram.TelegramDownloadEvent
 import com.drdisagree.teledrive.data.local.entity.FilePartEntity
 import com.drdisagree.teledrive.data.repository.SyncHarness
+import com.drdisagree.teledrive.testing.okio
 import com.drdisagree.teledrive.testing.unused
 import java.io.File
 import java.nio.file.Files
@@ -15,6 +16,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
+import okio.BufferedSink
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -39,7 +43,7 @@ class PartDownloaderTest {
     @Test
     fun `parts are written straight into the destination and freed one by one`() = runBlocking {
         recordParts()
-        val target = FilePartialDownload.open(destination, "big.vhdx", null)!!
+        val target = FilePartialDownload.open(destination.toOkioPath(), "big.vhdx", null)!!
 
         downloader().download("f1", encrypted = false, target = target).toList()
 
@@ -51,10 +55,10 @@ class PartDownloaderTest {
     @Test
     fun `a resumed download skips the parts already written and drops a half part`() = runBlocking {
         recordParts()
-        val first = FilePartialDownload.open(destination, "big.vhdx", null)!!
+        val first = FilePartialDownload.open(destination.toOkioPath(), "big.vhdx", null)!!
         first.append { it.write(contents[0]); it.write(ByteArray(120) { 9 }) }
 
-        val resumed = FilePartialDownload.open(destination, "big.vhdx", first.token)!!
+        val resumed = FilePartialDownload.open(destination.toOkioPath(), "big.vhdx", first.token)!!
         downloader().download("f1", encrypted = false, target = resumed).toList()
 
         assertEquals(listOf("r1", "r2"), telegram.downloaded)
@@ -65,7 +69,7 @@ class PartDownloaderTest {
     fun `a name already taken gets a free one`() {
         File(destination, "big.vhdx").writeText("old")
 
-        val target = FilePartialDownload.open(destination, "big.vhdx", null)!!
+        val target = FilePartialDownload.open(destination.toOkioPath(), "big.vhdx", null)!!
 
         assertTrue(File(target.token).name.startsWith("big (1).vhdx"))
     }

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="preview_open_externally">Abrir com o aplicativo do sistema</string>
+    <string name="preview_open_failed">Não foi possível abrir o arquivo com um aplicativo do sistema</string>
+    <string name="transfer_error_key_missing">Chave de criptografia ausente. Restaure-a nas Configurações.</string>
+    <string name="transfer_error_no_file_reference">A transferência não tem referência de arquivo</string>
+    <string name="transfer_error_file_record_missing">Registro do arquivo não encontrado</string>
+    <string name="transfer_error_no_local_copy">Não há cópia local para enviar</string>
+    <string name="transfer_error_local_file_gone">O arquivo local não existe mais</string>
+    <string name="transfer_error_upload_ended">O envio foi interrompido inesperadamente</string>
+    <string name="transfer_error_upload_stalled">O envio parou de responder</string>
+    <string name="transfer_error_upload_damaged">O envio não corresponde ao arquivo original. Tente enviá-lo novamente.</string>
+    <string name="transfer_error_download_ended">O download foi interrompido inesperadamente</string>
+    <string name="transfer_error_download_stalled">O download parou de responder</string>
+    <string name="transfer_error_downloaded_missing">Arquivo baixado não encontrado</string>
+    <string name="transfer_error_no_remote_copy">O arquivo não possui cópia remota</string>
+    <string name="transfer_error_decryption_failed">Falha na descriptografia</string>
+    <string name="transfer_error_save_failed">Não foi possível salvar o download</string>
+    <string name="transfer_error_verify_failed">O arquivo baixado não corresponde ao original. Tente baixá-lo novamente.</string>
+    <string name="transfer_error_destination_full">Não há espaço livre suficiente onde os downloads são salvos. São necessários %1$s.</string>
+    <string name="transfer_error_cache_full">Não há espaço livre suficiente para os arquivos temporários do TeleDrive. São necessários %1$s.</string>
+</resources>

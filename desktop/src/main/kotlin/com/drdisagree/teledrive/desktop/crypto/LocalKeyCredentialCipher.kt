@@ -18,7 +18,7 @@ class LocalKeyCredentialCipher(
 ) : CredentialCipher {
 
     private val random = SecureRandom()
-    private val keyFile = File(File(storagePaths.filesDir, "keys"), "master.key")
+    private val keyFile = File(File(storagePaths.filesDir.toFile(), "keys"), "master.key")
 
     /**
      * Read the key on every use instead of caching it: signing out wipes the

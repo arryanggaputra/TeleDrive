@@ -6,9 +6,12 @@ import com.drdisagree.teledrive.core.files.FilePartialDownload
 import com.drdisagree.teledrive.core.files.PartialDownload
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import java.io.File
-import java.io.OutputStream
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import okio.BufferedSink
+import okio.Path.Companion.toOkioPath
+import okio.buffer
+import okio.sink
 
 class DesktopDownloadWriter(
     private val settingsRepository: SettingsRepository
@@ -18,7 +21,7 @@ class DesktopDownloadWriter(
         fileName: String,
         mimeType: String,
         folderPath: String?,
-        body: (OutputStream) -> Unit
+        body: (BufferedSink) -> Unit
     ): String? = runCatching {
         val target = directoryFor(folderPath)
         target.mkdirs()
@@ -26,7 +29,7 @@ class DesktopDownloadWriter(
             File(target, candidate).exists()
         }
         val destination = File(target, unique)
-        destination.outputStream().use(body)
+        destination.sink().buffer().use(body)
         destination.absolutePath
     }.getOrNull()
 
@@ -36,7 +39,7 @@ class DesktopDownloadWriter(
         folderPath: String?,
         token: String?
     ): PartialDownload? = runCatching {
-        FilePartialDownload.open(directoryFor(folderPath), fileName, token)
+        FilePartialDownload.open(directoryFor(folderPath).toOkioPath(), fileName, token)
     }.getOrNull()
 
     override fun freeBytes(folderPath: String?): Long? = runCatching {

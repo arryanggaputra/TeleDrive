@@ -6,6 +6,7 @@ import com.drdisagree.teledrive.core.crypto.WrappedKeyRepository
 import com.drdisagree.teledrive.core.files.AppStoragePaths
 import com.drdisagree.teledrive.core.files.MimeTypes
 import com.drdisagree.teledrive.core.files.Urls
+import com.drdisagree.teledrive.core.media.ApkIconExtractor
 import com.drdisagree.teledrive.core.media.MediaPart
 import com.drdisagree.teledrive.core.media.ThumbnailStore
 import com.drdisagree.teledrive.core.telegram.TelegramClient
@@ -22,10 +23,11 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import javax.imageio.ImageIO
-import com.drdisagree.teledrive.core.media.ApkIconExtractor
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import okio.Path
+import okio.Path.Companion.toOkioPath
 
 /**
  * Cache files are sealed when thumbnail encryption is on; non-images fall back to the thumbnail
@@ -64,9 +66,12 @@ class DesktopThumbnailStore(
         return generationSemaphore.withPermit { generate(fileId) }
     }
 
-    override suspend fun uploadThumbnailFile(fileId: String): File? {
+    override suspend fun uploadThumbnailFile(fileId: String): Path? =
+        uploadThumbnailJavaFile(fileId)?.toOkioPath()
+
+    private suspend fun uploadThumbnailJavaFile(fileId: String): File? {
         val bytes = thumbnailBytes(fileId) ?: return null
-        val dir = File(storagePaths.cacheDir, "upload-thumbs").apply { mkdirs() }
+        val dir = File(storagePaths.cacheDir.toFile(), "upload-thumbs").apply { mkdirs() }
         val target = File(dir, "$fileId.jpg")
         return runCatching {
             if (!target.exists() || !target.readBytes().contentEquals(bytes)) {
@@ -105,7 +110,10 @@ class DesktopThumbnailStore(
         return save(fileId, jpegBytes)
     }
 
-    override suspend fun storeFromDecrypted(fileId: String, plain: File) {
+    override suspend fun storeFromDecrypted(fileId: String, plain: Path) =
+        storeFromDecrypted(fileId, plain.toFile())
+
+    private suspend fun storeFromDecrypted(fileId: String, plain: File) {
         if (thumbnailDao.byFileId(fileId)?.let { File(it.path).exists() } == true) return
         val entity = fileDao.byId(fileId) ?: return
         if (!MimeTypes.isImage(entity.mimeType)) return
@@ -127,7 +135,7 @@ class DesktopThumbnailStore(
             streamCrypto.encryptBytes(thumbnailKey(), jpegBytes)
         } else jpegBytes
 
-        val dir = File(storagePaths.cacheDir, "thumbnails").apply { mkdirs() }
+        val dir = File(storagePaths.cacheDir.toFile(), "thumbnails").apply { mkdirs() }
         val target = File(dir, "$fileId.thumb")
         runCatching { target.writeBytes(stored) }.onFailure { return jpegBytes }
 
@@ -159,7 +167,7 @@ class DesktopThumbnailStore(
     }
 
     private fun decodeApkIcon(file: File): BufferedImage? {
-        val bytes = ApkIconExtractor.extractIconBytes(file) ?: return null
+        val bytes = ApkIconExtractor.extractIconBytes(file.toOkioPath()) ?: return null
         return runCatching { ImageIO.read(ByteArrayInputStream(bytes)) }.getOrNull()
     }
 

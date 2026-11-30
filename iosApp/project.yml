@@ -1,0 +1,59 @@
+# Generates TeleDrive.xcodeproj:  brew install xcodegen && cd iosApp && xcodegen
+name: TeleDrive
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Configuration/Config.xcconfig
+  Release: Configuration/Config.xcconfig
+packages:
+  TDLibFramework:
+    url: https://github.com/Swiftgram/TDLibFramework
+    # The Kotlin client is written against the TDLib 1.8.56-1.8.66 JSON schema; move this only
+    # together with the desktop client's TDLib version.
+    exactVersion: 1.8.66-ca58a8b2
+settings:
+  base:
+    DEVELOPMENT_TEAM: $(TEAM_ID)
+    MARKETING_VERSION: $(MARKETING_VERSION)
+    CURRENT_PROJECT_VERSION: $(CURRENT_PROJECT_VERSION)
+    SWIFT_VERSION: "5.9"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+targets:
+  TeleDrive:
+    type: application
+    platform: iOS
+    sources:
+      - iosApp
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID)
+        INFOPLIST_FILE: iosApp/Info.plist
+        CODE_SIGN_ENTITLEMENTS: iosApp/TeleDrive.entitlements
+        TARGETED_DEVICE_FAMILY: "1,2"
+        FRAMEWORK_SEARCH_PATHS: $(SRCROOT)/../ui/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)
+        OTHER_LDFLAGS: [-framework, TeleDriveUi]
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies:
+      - package: TDLibFramework
+      - target: ShareExtension
+        embed: true
+    preBuildScripts:
+      - name: Compile Kotlin
+        basedOnDependencyAnalysis: false
+        script: |
+          cd "$SRCROOT/.."
+          ./gradlew :ui:embedAndSignAppleFrameworkForXcode
+  ShareExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - ShareExtension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID).share
+        INFOPLIST_FILE: ShareExtension/Info.plist
+        CODE_SIGN_ENTITLEMENTS: ShareExtension/ShareExtension.entitlements
+        TARGETED_DEVICE_FAMILY: "1,2"

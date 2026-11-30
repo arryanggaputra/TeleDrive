@@ -1,5 +1,6 @@
 package com.drdisagree.teledrive.core.crypto
 
+import com.drdisagree.teledrive.testing.okio
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import kotlin.random.Random
@@ -16,9 +17,9 @@ class StreamCryptoTest {
 
     private fun roundTrip(data: ByteArray): ByteArray {
         val encrypted = ByteArrayOutputStream()
-        crypto.encryptStream(key, ByteArrayInputStream(data), encrypted)
+        crypto.encryptStream(key, ByteArrayInputStream(data).okio(), encrypted.okio())
         val decrypted = ByteArrayOutputStream()
-        crypto.decryptStream(key, ByteArrayInputStream(encrypted.toByteArray()), decrypted)
+        crypto.decryptStream(key, ByteArrayInputStream(encrypted.toByteArray()).okio(), decrypted.okio())
         return decrypted.toByteArray()
     }
 
@@ -42,12 +43,12 @@ class StreamCryptoTest {
     @Test
     fun `wrong key fails`() {
         val encrypted = ByteArrayOutputStream()
-        crypto.encryptStream(key, ByteArrayInputStream(ByteArray(100)), encrypted)
+        crypto.encryptStream(key, ByteArrayInputStream(ByteArray(100)).okio(), encrypted.okio())
         assertThrows(Exception::class.java) {
             crypto.decryptStream(
                 otherKey,
-                ByteArrayInputStream(encrypted.toByteArray()),
-                ByteArrayOutputStream()
+                ByteArrayInputStream(encrypted.toByteArray()).okio(),
+                ByteArrayOutputStream().okio()
             )
         }
     }
@@ -55,11 +56,11 @@ class StreamCryptoTest {
     @Test
     fun `tampered ciphertext fails authentication`() {
         val encrypted = ByteArrayOutputStream()
-        crypto.encryptStream(key, ByteArrayInputStream(ByteArray(1000)), encrypted)
+        crypto.encryptStream(key, ByteArrayInputStream(ByteArray(1000)).okio(), encrypted.okio())
         val bytes = encrypted.toByteArray()
         bytes[bytes.size - 5] = (bytes[bytes.size - 5] + 1).toByte()
         assertThrows(Exception::class.java) {
-            crypto.decryptStream(key, ByteArrayInputStream(bytes), ByteArrayOutputStream())
+            crypto.decryptStream(key, ByteArrayInputStream(bytes).okio(), ByteArrayOutputStream().okio())
         }
     }
 
@@ -77,14 +78,14 @@ class StreamCryptoTest {
     fun `dropping trailing chunks is detected`() {
         val data = Random(7).nextBytes(3 * StreamCrypto.CHUNK_SIZE)
         val encrypted = ByteArrayOutputStream()
-        crypto.encryptStream(key, ByteArrayInputStream(data), encrypted)
+        crypto.encryptStream(key, ByteArrayInputStream(data).okio(), encrypted.okio())
 
         val full = encrypted.toByteArray()
         val chunkOnDisk = 4 + StreamCrypto.CHUNK_SIZE + 16
         val truncated = full.copyOf(full.size - chunkOnDisk)
 
         assertThrows(Exception::class.java) {
-            crypto.decryptStream(key, ByteArrayInputStream(truncated), ByteArrayOutputStream())
+            crypto.decryptStream(key, ByteArrayInputStream(truncated).okio(), ByteArrayOutputStream().okio())
         }
     }
 

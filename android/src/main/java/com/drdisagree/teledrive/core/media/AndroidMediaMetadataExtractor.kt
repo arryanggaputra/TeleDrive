@@ -5,10 +5,13 @@ import android.media.MediaMetadataRetriever
 import androidx.exifinterface.media.ExifInterface
 import com.drdisagree.teledrive.core.files.MimeTypes
 import java.io.File
+import okio.Path
 
 class AndroidMediaMetadataExtractor : MediaMetadataExtractor {
 
-    override fun extract(file: File, mimeType: String): MediaInfo = when {
+    override fun extract(file: Path, mimeType: String): MediaInfo = extract(file.toFile(), mimeType)
+
+    private fun extract(file: File, mimeType: String): MediaInfo = when {
         MimeTypes.isImage(mimeType) -> imageInfo(file)
         MimeTypes.isVideo(mimeType) || MimeTypes.isAudio(mimeType) -> videoInfo(file)
         else -> MediaInfo(null, null, null)

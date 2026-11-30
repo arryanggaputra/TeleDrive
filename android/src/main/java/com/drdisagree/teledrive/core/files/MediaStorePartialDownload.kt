@@ -7,8 +7,11 @@ import android.os.Build
 import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import java.io.FileOutputStream
-import java.io.InputStream
-import java.io.OutputStream
+import okio.BufferedSink
+import okio.BufferedSource
+import okio.buffer
+import okio.sink
+import okio.source
 
 @RequiresApi(Build.VERSION_CODES.Q)
 class MediaStorePartialDownload private constructor(
@@ -27,12 +30,12 @@ class MediaStorePartialDownload private constructor(
         } ?: error("No file to truncate")
     }
 
-    override fun append(body: (OutputStream) -> Unit) {
-        resolver.openOutputStream(uri, "wa")?.use(body) ?: error("No output stream")
+    override fun append(body: (BufferedSink) -> Unit) {
+        resolver.openOutputStream(uri, "wa")?.sink()?.buffer()?.use(body) ?: error("No output stream")
     }
 
-    override fun read(): InputStream =
-        resolver.openInputStream(uri) ?: error("No input stream")
+    override fun read(): BufferedSource =
+        resolver.openInputStream(uri)?.source()?.buffer() ?: error("No input stream")
 
     override fun finish(): String? {
         val published = resolver.update(

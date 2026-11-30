@@ -27,6 +27,7 @@ import com.drdisagree.teledrive.domain.model.FileCategory
 import com.drdisagree.teledrive.domain.model.TransferState
 import com.drdisagree.teledrive.domain.model.TransferType
 import com.drdisagree.teledrive.domain.model.UserPreferences
+import com.drdisagree.teledrive.testing.okio
 import com.drdisagree.teledrive.testing.unused
 import java.io.File
 import java.io.OutputStream
@@ -37,6 +38,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import okio.BufferedSink
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -234,8 +238,8 @@ class EncryptedUploadRoundTripTest {
         }
         val thumbnails = object : ThumbnailStore {
             override suspend fun thumbnailBytes(fileId: String): ByteArray? = null
-            override suspend fun uploadThumbnailFile(fileId: String): File? = null
-            override suspend fun storeFromDecrypted(fileId: String, plain: File) = Unit
+            override suspend fun uploadThumbnailFile(fileId: String): Path? = null
+            override suspend fun storeFromDecrypted(fileId: String, plain: Path) = Unit
             override suspend fun storeFromStream(
                 fileId: String,
                 parts: List<MediaPart>,
@@ -247,9 +251,9 @@ class EncryptedUploadRoundTripTest {
                 fileName: String,
                 mimeType: String,
                 folderPath: String?,
-                body: (OutputStream) -> Unit
+                body: (BufferedSink) -> Unit
             ): String? = runCatching {
-                saved.outputStream().use(body)
+                saved.outputStream().okio().use(body)
                 saved.absolutePath
             }.getOrNull()
 
@@ -266,8 +270,8 @@ class EncryptedUploadRoundTripTest {
             override fun isStaged(path: String) = false
         }
         val paths = object : AppStoragePaths by unused() {
-            override val filesDir: File = workDir
-            override val cacheDir: File = workDir
+            override val filesDir: Path = (workDir).toOkioPath()
+            override val cacheDir: Path = (workDir).toOkioPath()
         }
         val dispatchers = object : DispatcherProvider {
             override val main = Dispatchers.Unconfined

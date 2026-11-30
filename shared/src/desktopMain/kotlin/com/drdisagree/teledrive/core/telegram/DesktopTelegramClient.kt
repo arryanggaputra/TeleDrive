@@ -224,7 +224,7 @@ class DesktopTelegramClient(
             _authState.value = TelegramAuthState.Failed("Telegram client did not start")
             return
         }
-        val base = File(storagePaths.filesDir, "tdlib")
+        val base = File(storagePaths.filesDir.toFile(), "tdlib")
         val parameters = TdApi.SetTdlibParameters().apply {
             useTestDc = false
             databaseDirectory = File(base, "db").absolutePath
@@ -330,7 +330,7 @@ class DesktopTelegramClient(
             client = null
             parametersReady = false
         }
-        File(storagePaths.filesDir, "tdlib").deleteRecursively()
+        File(storagePaths.filesDir.toFile(), "tdlib").deleteRecursively()
         start(current)
     }
 
@@ -370,7 +370,7 @@ class DesktopTelegramClient(
             credentials = null
             _authState.value = TelegramAuthState.Closed
         }
-        File(storagePaths.filesDir, "tdlib").deleteRecursively()
+        File(storagePaths.filesDir.toFile(), "tdlib").deleteRecursively()
     }
 
     override suspend fun getCurrentUser(): TelegramUser {
@@ -1082,7 +1082,7 @@ class DesktopTelegramClient(
 
     override suspend fun clearDownloadedFiles() {
         if (client == null) {
-            File(File(storagePaths.filesDir, "tdlib"), "files").deleteRecursively()
+            File(File(storagePaths.filesDir.toFile(), "tdlib"), "files").deleteRecursively()
             return
         }
         send(TdApi.OptimizeStorage(0, 0, 0, 0, null, null, null, false, 0))

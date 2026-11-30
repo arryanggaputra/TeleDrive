@@ -2,6 +2,8 @@ package com.drdisagree.teledrive.desktop.crypto
 
 import com.drdisagree.teledrive.core.files.AppStoragePaths
 import java.io.File
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -13,7 +15,7 @@ class LocalKeyCredentialCipherTest {
     private val paths = TestStoragePaths(root)
 
     private val masterKeyFile: File
-        get() = File(File(paths.filesDir, "keys"), "master.key")
+        get() = File(File(paths.filesDir.toFile(), "keys"), "master.key")
 
     @Test
     fun `round trips with the key that is on disk`() {
@@ -88,9 +90,9 @@ class LocalKeyCredentialCipherTest {
         }
 
     private class TestStoragePaths(root: File) : AppStoragePaths {
-        override val filesDir: File = File(root, "files").apply { mkdirs() }
-        override val cacheDir: File = File(root, "cache").apply { mkdirs() }
-        override val externalCacheDir: File? = null
-        override val externalStorageRoot: File? = null
+        override val filesDir: Path = (File(root, "files").apply { mkdirs() }).toOkioPath()
+        override val cacheDir: Path = (File(root, "cache").apply { mkdirs() }).toOkioPath()
+        override val externalCacheDir: Path? = null
+        override val externalStorageRoot: Path? = null
     }
 }

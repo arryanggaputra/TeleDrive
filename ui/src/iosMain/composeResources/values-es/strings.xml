@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="preview_open_externally">Abrir con la app del sistema</string>
+    <string name="preview_open_failed">No se pudo abrir el archivo con una app del sistema</string>
+    <string name="transfer_error_key_missing">Falta la clave de cifrado. Restáurala en Ajustes.</string>
+    <string name="transfer_error_no_file_reference">La transferencia no tiene referencia de archivo</string>
+    <string name="transfer_error_file_record_missing">Falta el registro del archivo</string>
+    <string name="transfer_error_no_local_copy">No hay copia local para subir</string>
+    <string name="transfer_error_local_file_gone">El archivo local ya no existe</string>
+    <string name="transfer_error_upload_ended">La subida terminó de forma inesperada</string>
+    <string name="transfer_error_upload_stalled">La subida dejó de responder</string>
+    <string name="transfer_error_upload_damaged">La subida no coincide con el archivo original. Vuelve a intentarlo para subirlo de nuevo.</string>
+    <string name="transfer_error_download_ended">La descarga terminó de forma inesperada</string>
+    <string name="transfer_error_download_stalled">La descarga dejó de responder</string>
+    <string name="transfer_error_downloaded_missing">Falta el archivo descargado</string>
+    <string name="transfer_error_no_remote_copy">El archivo no tiene copia remota</string>
+    <string name="transfer_error_decryption_failed">Falló el descifrado</string>
+    <string name="transfer_error_save_failed">No se pudo guardar la descarga</string>
+    <string name="transfer_error_verify_failed">El archivo descargado no coincide con el original. Intenta descargarlo de nuevo.</string>
+    <string name="transfer_error_destination_full">No hay espacio libre suficiente donde se guardan las descargas. Se necesitan %1$s.</string>
+    <string name="transfer_error_cache_full">No hay espacio libre suficiente para los archivos temporales de TeleDrive. Se necesitan %1$s.</string>
+</resources>

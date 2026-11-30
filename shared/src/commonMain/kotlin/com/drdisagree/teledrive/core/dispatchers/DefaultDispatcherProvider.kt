@@ -5,6 +5,6 @@ import kotlinx.coroutines.Dispatchers
 
 class DefaultDispatcherProvider : DispatcherProvider {
     override val main: CoroutineDispatcher = Dispatchers.Main
-    override val io: CoroutineDispatcher = Dispatchers.IO
+    override val io: CoroutineDispatcher = ioDispatcher
     override val default: CoroutineDispatcher = Dispatchers.Default
 }

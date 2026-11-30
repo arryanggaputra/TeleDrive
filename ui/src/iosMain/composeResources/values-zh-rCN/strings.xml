@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="preview_open_externally">使用系统应用打开</string>
+    <string name="preview_open_failed">无法使用系统应用打开该文件</string>
+    <string name="transfer_error_key_missing">缺少加密密钥，请在设置中恢复。</string>
+    <string name="transfer_error_no_file_reference">传输没有关联的文件</string>
+    <string name="transfer_error_file_record_missing">文件记录缺失</string>
+    <string name="transfer_error_no_local_copy">没有可上传的本地副本</string>
+    <string name="transfer_error_local_file_gone">本地文件已不存在</string>
+    <string name="transfer_error_upload_ended">上传意外中断</string>
+    <string name="transfer_error_upload_stalled">上传无响应</string>
+    <string name="transfer_error_upload_damaged">上传的文件与原文件不一致，请重新上传。</string>
+    <string name="transfer_error_download_ended">下载意外中断</string>
+    <string name="transfer_error_download_stalled">下载无响应</string>
+    <string name="transfer_error_downloaded_missing">已下载的文件缺失</string>
+    <string name="transfer_error_no_remote_copy">文件没有远程副本</string>
+    <string name="transfer_error_decryption_failed">解密失败</string>
+    <string name="transfer_error_save_failed">无法保存下载的文件</string>
+    <string name="transfer_error_verify_failed">下载的文件与原文件不一致，请重新下载。</string>
+    <string name="transfer_error_destination_full">下载保存位置的可用空间不足，还需要 %1$s。</string>
+    <string name="transfer_error_cache_full">TeleDrive 临时文件的可用空间不足，需要 %1$s。</string>
+</resources>

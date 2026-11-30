@@ -1,0 +1,274 @@
+package com.drdisagree.teledrive.presentation.preview
+
+import com.drdisagree.teledrive.core.common.SafeLog
+import com.drdisagree.teledrive.core.common.currentTimeMillis
+import com.drdisagree.teledrive.core.crypto.CryptoKeys
+import com.drdisagree.teledrive.core.crypto.StreamCrypto
+import com.drdisagree.teledrive.core.crypto.WrappedKeyRepository
+import com.drdisagree.teledrive.core.dispatchers.DispatcherProvider
+import com.drdisagree.teledrive.core.files.AppStoragePaths
+import com.drdisagree.teledrive.core.files.MimeTypes
+import com.drdisagree.teledrive.core.io.*
+import com.drdisagree.teledrive.core.media.ApkIconExtractor
+import com.drdisagree.teledrive.core.media.MediaPart
+import com.drdisagree.teledrive.core.media.ThumbnailStore
+import com.drdisagree.teledrive.core.telegram.TelegramClient
+import com.drdisagree.teledrive.core.telegram.TelegramDownloadEvent
+import com.drdisagree.teledrive.data.local.dao.CacheDao
+import com.drdisagree.teledrive.data.local.dao.FilePartDao
+import com.drdisagree.teledrive.data.local.entity.CacheEntryEntity
+import com.drdisagree.teledrive.data.local.entity.CacheEntryType
+import com.drdisagree.teledrive.domain.model.DriveFile
+import com.drdisagree.teledrive.domain.model.FileCategory
+import com.drdisagree.teledrive.domain.repository.SettingsRepository
+import com.drdisagree.teledrive.resources.Res
+import com.drdisagree.teledrive.resources.preview_archive_failed
+import com.drdisagree.teledrive.resources.preview_fetch_failed
+import com.drdisagree.teledrive.resources.preview_no_copy_available
+import com.drdisagree.teledrive.resources.preview_no_preview_for_type
+import com.drdisagree.teledrive.resources.preview_only_zip
+import com.drdisagree.teledrive.resources.preview_read_failed
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
+import com.drdisagree.teledrive.core.files.ZipDirectory
+import okio.use
+import okio.Path
+
+/** Original local files are always plaintext; only remote copies and caches are ever encrypted. */
+class PreviewContentResolver(
+    private val storagePaths: AppStoragePaths,
+    private val telegramClient: TelegramClient,
+    private val streamCrypto: StreamCrypto,
+    private val wrappedKeyRepository: WrappedKeyRepository,
+    private val cacheDao: CacheDao,
+    private val filePartDao: FilePartDao,
+    private val settingsRepository: SettingsRepository,
+    private val thumbnailStore: ThumbnailStore,
+    private val dispatchers: DispatcherProvider
+) {
+
+    private val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
+
+    fun resolve(file: DriveFile): Flow<PreviewContent> = flow {
+        emit(PreviewContent.Loading)
+        val localPath = file.localPath?.takeIf { pathOf(it).exists() }
+        if (localPath != null) {
+            emit(fromLocal(file, localPath))
+            return@flow
+        }
+
+        val remoteFileId = file.remoteFileId
+        if (!file.hasRemoteCopy || remoteFileId == null) {
+            emit(PreviewContent.Failed(Res.string.preview_no_copy_available))
+            return@flow
+        }
+
+        val prefs = settingsRepository.preferences.first()
+        val isMedia = file.category == FileCategory.VIDEO || file.category == FileCategory.AUDIO
+        val parts = if (isMedia) filePartDao.partsOf(file.id) else emptyList()
+
+        if (prefs.streamBeforeDownload && isMedia && parts.isNotEmpty()) {
+            val mediaParts = parts.mapNotNull { part ->
+                part.remoteFileId?.let { MediaPart(it, part.plainOffset, part.plainSize) }
+            }
+            if (mediaParts.size == parts.size &&
+                (!file.isEncrypted || wrappedKeyRepository.exists(CryptoKeys.CONTENT))
+            ) {
+                captureVideoFrame(file, mediaParts)
+                emit(
+                    PreviewContent.StreamedMedia(
+                        remoteFileId = remoteFileId,
+                        isAudio = file.category == FileCategory.AUDIO,
+                        parts = mediaParts,
+                        encrypted = file.isEncrypted
+                    )
+                )
+                return@flow
+            }
+        }
+
+        if (prefs.streamBeforeDownload && isMedia && parts.isEmpty()) {
+            if (!file.isEncrypted) {
+                emit(
+                    PreviewContent.StreamedMedia(
+                        remoteFileId = remoteFileId,
+                        isAudio = file.category == FileCategory.AUDIO
+                    )
+                )
+                return@flow
+            }
+
+            if (wrappedKeyRepository.exists(CryptoKeys.CONTENT)) {
+                val single = listOf(MediaPart(remoteFileId, 0, file.sizeBytes))
+                captureVideoFrame(file, single)
+                emit(
+                    PreviewContent.StreamedMedia(
+                        remoteFileId = remoteFileId,
+                        isAudio = file.category == FileCategory.AUDIO,
+                        parts = single,
+                        encrypted = true
+                    )
+                )
+                return@flow
+            }
+        }
+
+        // Only small files are fetched on open, so browsing stays instant and a large transfer
+        // never starts unasked.
+        val autoFetchable = file.sizeBytes <= AUTO_PREVIEW_LIMIT &&
+                (MimeTypes.isImage(file.mimeType) ||
+                        MimeTypes.isText(file.mimeType) ||
+                        MimeTypes.isApk(file.mimeType, file.name))
+        if (!autoFetchable) {
+            emit(PreviewContent.RequiresDownload(file.sizeBytes))
+            return@flow
+        }
+
+        val cached = fetchToCache(file) { transferred, total ->
+            emit(PreviewContent.DownloadProgress(transferred, total))
+        }
+        if (cached == null) {
+            emit(PreviewContent.Failed(Res.string.preview_fetch_failed))
+        } else {
+            emit(fromLocal(file, cached.absolutePath))
+            if (file.isEncrypted && MimeTypes.isImage(file.mimeType)) {
+                runCatching { thumbnailStore.storeFromDecrypted(file.id, cached) }
+            }
+        }
+    }
+        .catch { failure ->
+            SafeLog.w(TAG, "Preview failed", failure)
+            emit(PreviewContent.Failed(Res.string.preview_fetch_failed))
+        }
+        .flowOn(dispatchers.io)
+
+    private fun captureVideoFrame(file: DriveFile, parts: List<MediaPart>) {
+        if (!file.isEncrypted || file.category != FileCategory.VIDEO) return
+        scope.launch {
+            runCatching { thumbnailStore.storeFromStream(file.id, parts, encrypted = true) }
+        }
+    }
+
+    private fun fromLocal(file: DriveFile, path: String): PreviewContent = when {
+        MimeTypes.isImage(file.mimeType) -> PreviewContent.Image(pathOf(path))
+        MimeTypes.isVideo(file.mimeType) -> PreviewContent.LocalMedia(path, isAudio = false)
+        MimeTypes.isAudio(file.mimeType) -> PreviewContent.LocalMedia(path, isAudio = true)
+        MimeTypes.isPdf(file.mimeType) -> PreviewContent.Pdf(path)
+        MimeTypes.isText(file.mimeType) -> readText(path)
+        MimeTypes.isArchive(file.mimeType) -> readArchive(file, path)
+        MimeTypes.isApk(file.mimeType, file.name) -> readApk(path)
+        else -> PreviewContent.Unsupported(Res.string.preview_no_preview_for_type)
+    }
+
+    private fun readApk(path: String): PreviewContent = runCatching {
+        val file = pathOf(path)
+        val iconBytes = ApkIconExtractor.extractIconBytes(file)
+        if (iconBytes != null) {
+            PreviewContent.Image(iconBytes)
+        } else {
+            PreviewContent.Unsupported(Res.string.preview_no_preview_for_type)
+        }
+    }.getOrElse { PreviewContent.Unsupported(Res.string.preview_no_preview_for_type) }
+
+    private fun readText(path: String): PreviewContent = runCatching {
+        val target = pathOf(path)
+        val truncated = target.length() > TEXT_LIMIT
+        val bytes = target.source().use { stream ->
+            val buffer = ByteArray(TEXT_LIMIT)
+            var read = 0
+            while (read < TEXT_LIMIT) {
+                val count = stream.read(buffer, read, TEXT_LIMIT - read)
+                if (count <= 0) break
+                read += count
+            }
+            buffer.copyOf(read)
+        }
+        PreviewContent.PlainText(bytes.decodeToString(), truncated)
+    }.getOrElse { PreviewContent.Failed(Res.string.preview_read_failed) }
+
+    private fun readArchive(file: DriveFile, path: String): PreviewContent {
+        if (file.mimeType != "application/zip") {
+            return PreviewContent.Unsupported(Res.string.preview_only_zip)
+        }
+        return runCatching {
+            val entries = ZipDirectory.list(pathOf(path)).map { header ->
+                ArchiveEntry(
+                    name = header.name,
+                    sizeBytes = header.uncompressedSize,
+                    compressedBytes = header.compressedSize,
+                    isDirectory = header.isDirectory
+                )
+            }
+            PreviewContent.Archive(entries, "ZIP")
+        }.getOrElse { PreviewContent.Failed(Res.string.preview_archive_failed) }
+    }
+
+    private suspend fun fetchToCache(
+        file: DriveFile,
+        onProgress: suspend (Long, Long) -> Unit
+    ): Path? {
+        val previewDir = (storagePaths.cacheDir / "previews").apply { mkdirs() }
+        val target = (previewDir / "${file.id}-${file.name}")
+        if (target.exists() && target.length() > 0) {
+            cacheDao.touch(target.absolutePath, currentTimeMillis())
+            return target
+        }
+
+        var tdlibPath: String? = null
+        telegramClient.downloadDocument(file.remoteFileId ?: return null)
+            .collect { event ->
+                when (event) {
+                    is TelegramDownloadEvent.Progress ->
+                        onProgress(event.transferredBytes, event.totalBytes)
+
+                    is TelegramDownloadEvent.Completed -> tdlibPath = event.localPath
+                }
+            }
+        val source = tdlibPath?.let(::pathOf)?.takeIf { it.exists() } ?: return null
+
+        val success = runCatching {
+            if (file.isEncrypted) {
+                val key = wrappedKeyRepository.get(CryptoKeys.CONTENT)
+                    ?: error("Encryption key missing")
+                source.source().use { input ->
+                    target.sink().use { output ->
+                        streamCrypto.decryptStream(key, input, output)
+                    }
+                }
+            } else {
+                source.copyTo(target, overwrite = true)
+            }
+        }.isSuccess
+
+        if (!success) {
+            target.delete()
+            return null
+        }
+        runCatching { telegramClient.deleteLocalCopy(file.remoteFileId ?: return@runCatching) }
+        val now = currentTimeMillis()
+        cacheDao.upsert(
+            CacheEntryEntity(
+                path = target.absolutePath,
+                fileId = file.id,
+                type = CacheEntryType.PREVIEW,
+                sizeBytes = target.length(),
+                encrypted = false,
+                createdAt = now,
+                lastAccessAt = now
+            )
+        )
+        return target
+    }
+
+    companion object {
+        private const val TAG = "PreviewContent"
+        private const val AUTO_PREVIEW_LIMIT = 10L * 1024 * 1024
+        private const val TEXT_LIMIT = 256 * 1024
+    }
+}

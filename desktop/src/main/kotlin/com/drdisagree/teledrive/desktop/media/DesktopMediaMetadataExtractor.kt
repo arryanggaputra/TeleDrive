@@ -12,10 +12,13 @@ import com.drew.metadata.mov.QuickTimeDirectory
 import com.drew.metadata.mp4.Mp4Directory
 import java.io.File
 import javax.imageio.ImageIO
+import okio.Path
 
 class DesktopMediaMetadataExtractor : MediaMetadataExtractor {
 
-    override fun extract(file: File, mimeType: String): MediaInfo = when {
+    override fun extract(file: Path, mimeType: String): MediaInfo = extract(file.toFile(), mimeType)
+
+    private fun extract(file: File, mimeType: String): MediaInfo = when {
         MimeTypes.isImage(mimeType) -> imageSize(file).copy(capturedAt = capturedAt(file))
         MimeTypes.isVideo(mimeType) -> MediaInfo(null, null, null, capturedAt(file))
         else -> MediaInfo(null, null, null)

@@ -9,7 +9,10 @@ import android.provider.MediaStore
 import androidx.annotation.RequiresApi
 import com.drdisagree.teledrive.core.common.SafeLog
 import java.io.File
-import java.io.OutputStream
+import okio.BufferedSink
+import okio.Path.Companion.toOkioPath
+import okio.buffer
+import okio.sink
 
 /**
  * Downloads/TeleDrive survives uninstall and gets indexed; MediaStore owns the entry from Android
@@ -27,7 +30,7 @@ class MediaStoreDownloadWriter(
         fileName: String,
         mimeType: String,
         folderPath: String?,
-        body: (OutputStream) -> Unit
+        body: (BufferedSink) -> Unit
     ): String? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             writeThroughMediaStore(fileName, mimeType, folderPath, body)
@@ -50,7 +53,7 @@ class MediaStoreDownloadWriter(
                 token
             )
         } else {
-            FilePartialDownload.open(directoryFor(folderPath), fileName, token)
+            FilePartialDownload.open(directoryFor(folderPath).toOkioPath(), fileName, token)
         }
     }.onFailure { SafeLog.w(TAG, "Could not open a partial download", it) }.getOrNull()
 
@@ -63,7 +66,7 @@ class MediaStoreDownloadWriter(
         fileName: String,
         mimeType: String,
         folderPath: String?,
-        body: (OutputStream) -> Unit
+        body: (BufferedSink) -> Unit
     ): String? {
         val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
         val values = ContentValues().apply {
@@ -77,7 +80,7 @@ class MediaStoreDownloadWriter(
         val uri = runCatching { resolver.insert(collection, values) }.getOrNull() ?: return null
 
         val written = runCatching {
-            resolver.openOutputStream(uri)?.use(body) ?: error("No output stream")
+            resolver.openOutputStream(uri)?.sink()?.buffer()?.use(body) ?: error("No output stream")
         }.isSuccess
 
         if (!written) {
@@ -108,7 +111,7 @@ class MediaStoreDownloadWriter(
     private fun writeDirectly(
         fileName: String,
         folderPath: String?,
-        body: (OutputStream) -> Unit
+        body: (BufferedSink) -> Unit
     ): String? {
         val directory = directoryFor(folderPath)
         if (!directory.exists() && !directory.mkdirs()) return null
@@ -116,7 +119,7 @@ class MediaStoreDownloadWriter(
         val existingNames = directory.list()?.toSet().orEmpty()
         val target = File(directory, FileNameUtils.uniqueName(fileName) { it in existingNames })
         return runCatching {
-            target.outputStream().buffered().use(body)
+            target.sink().buffer().use(body)
             target.absolutePath
         }.getOrElse {
             SafeLog.w(TAG, "Download write failed", it)

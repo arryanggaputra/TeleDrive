@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="preview_open_externally">Open with the system app</string>
+    <string name="preview_open_failed">Could not open the file with a system app</string>
+    <string name="transfer_error_key_missing">Encryption key missing. Restore it in Settings.</string>
+    <string name="transfer_error_no_file_reference">Transfer has no file reference</string>
+    <string name="transfer_error_file_record_missing">File record missing</string>
+    <string name="transfer_error_no_local_copy">No local copy to upload</string>
+    <string name="transfer_error_local_file_gone">Local file is gone</string>
+    <string name="transfer_error_upload_ended">Upload ended unexpectedly</string>
+    <string name="transfer_error_upload_stalled">Upload stopped responding</string>
+    <string name="transfer_error_upload_damaged">The upload didn't match the original file. Retry to upload it again.</string>
+    <string name="transfer_error_download_ended">Download ended unexpectedly</string>
+    <string name="transfer_error_download_stalled">Download stopped responding</string>
+    <string name="transfer_error_downloaded_missing">Downloaded file missing</string>
+    <string name="transfer_error_no_remote_copy">File has no remote copy</string>
+    <string name="transfer_error_decryption_failed">Decryption failed</string>
+    <string name="transfer_error_save_failed">Could not save the download</string>
+    <string name="transfer_error_verify_failed">The downloaded file doesn't match the original. Try downloading it again.</string>
+    <string name="transfer_error_destination_full">Not enough free space where downloads are saved. Needs %1$s.</string>
+    <string name="transfer_error_cache_full">Not enough free space for TeleDrive's temporary files. Needs %1$s.</string>
+</resources>

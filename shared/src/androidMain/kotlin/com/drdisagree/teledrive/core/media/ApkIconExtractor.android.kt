@@ -5,20 +5,21 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import java.io.ByteArrayOutputStream
-import java.io.File
+import okio.Path
 
 // ActivityThread is hidden API: this runs from shared code with no context to inject.
 @Suppress("DiscouragedPrivateApi")
-internal actual fun platformApkIconBytes(file: File): ByteArray? = runCatching {
+internal actual fun platformApkIconBytes(file: Path): ByteArray? = runCatching {
+    val apk = file.toFile()
     val context = Class.forName("android.app.ActivityThread")
         .getMethod("currentApplication")
         .invoke(null) as? Context
         ?: return null
     val packageManager = context.packageManager
-    val info = packageManager.getPackageArchiveInfo(file.absolutePath, 0)
+    val info = packageManager.getPackageArchiveInfo(apk.absolutePath, 0)
     val appInfo = info?.applicationInfo ?: return null
-    appInfo.sourceDir = file.absolutePath
-    appInfo.publicSourceDir = file.absolutePath
+    appInfo.sourceDir = apk.absolutePath
+    appInfo.publicSourceDir = apk.absolutePath
     val drawable = appInfo.loadIcon(packageManager) ?: return null
 
     val bitmap = if (drawable is BitmapDrawable && drawable.bitmap != null) {

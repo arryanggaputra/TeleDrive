@@ -22,6 +22,7 @@ import com.drdisagree.teledrive.domain.model.FileCategory
 import com.drdisagree.teledrive.domain.model.TransferState
 import com.drdisagree.teledrive.domain.model.TransferType
 import com.drdisagree.teledrive.domain.model.UserPreferences
+import com.drdisagree.teledrive.testing.okio
 import com.drdisagree.teledrive.testing.unused
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -31,6 +32,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
+import okio.BufferedSink
+import okio.Path
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -66,7 +70,7 @@ class LargeDownloadTest {
 
     @Test
     fun `a finished download is checked and renamed in place`() = runBlocking {
-        prepare(hash = Hashing.sha256(ByteArrayInputStream(whole)))
+        prepare(hash = Hashing.sha256(ByteArrayInputStream(whole).okio()))
 
         val outcome = executor().execute(transfer())
 
@@ -171,7 +175,7 @@ class LargeDownloadTest {
                 fileName: String,
                 mimeType: String,
                 folderPath: String?,
-                body: (OutputStream) -> Unit
+                body: (BufferedSink) -> Unit
             ): String? = error("not used")
 
             override fun openPartial(
@@ -179,12 +183,12 @@ class LargeDownloadTest {
                 mimeType: String,
                 folderPath: String?,
                 token: String?
-            ): PartialDownload? = FilePartialDownload.open(destination, fileName, token)
+            ): PartialDownload? = FilePartialDownload.open(destination.toOkioPath(), fileName, token)
 
             override fun freeBytes(folderPath: String?): Long? = free
         }
         val paths = object : AppStoragePaths by unused() {
-            override val filesDir: File = workDir
+            override val filesDir: Path = (workDir).toOkioPath()
         }
         val dispatchers = object : DispatcherProvider {
             override val main = Dispatchers.Unconfined

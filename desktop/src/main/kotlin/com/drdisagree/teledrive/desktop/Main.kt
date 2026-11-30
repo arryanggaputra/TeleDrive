@@ -65,7 +65,7 @@ fun main() {
         modules(desktopModule)
     }
     val storagePaths = getKoin().get<AppStoragePaths>()
-    if (!SingleInstanceLock(storagePaths.filesDir).acquire()) {
+    if (!SingleInstanceLock(storagePaths.filesDir.toFile()).acquire()) {
         JOptionPane.showMessageDialog(
             null,
             runBlocking { getString(DesktopRes.string.app_already_running) },

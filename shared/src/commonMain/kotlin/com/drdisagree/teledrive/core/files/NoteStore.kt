@@ -1,0 +1,37 @@
+package com.drdisagree.teledrive.core.files
+
+import com.drdisagree.teledrive.core.io.*
+import okio.Path
+
+
+class NoteStore(
+    private val storagePaths: AppStoragePaths
+) {
+
+    fun write(name: String, body: String, existingPath: String?): Path {
+        val directory = (storagePaths.filesDir / NOTE_DIR).apply { mkdirs() }
+        val target = existingPath?.let(::pathOf)?.takeIf { it.parentFile == directory }
+            ?: (directory / name)
+        if (target.name != name) {
+            val renamed = (directory / name)
+            target.renameTo(renamed)
+            renamed.writeText(body)
+            return renamed
+        }
+        target.writeText(body)
+        return target
+    }
+
+    fun read(path: String): String? = pathOf(path).takeIf { it.isFile }?.readText()
+
+    fun fileName(title: String): String {
+        val safe = FileNameUtils.sanitize(title.trim().ifEmpty { UNTITLED })
+        return if (safe.endsWith(EXTENSION, ignoreCase = true)) safe else "$safe$EXTENSION"
+    }
+
+    private companion object {
+        const val NOTE_DIR = "notes"
+        const val EXTENSION = ".md"
+        const val UNTITLED = "Note"
+    }
+}
