@@ -85,6 +85,10 @@ object PhotoBackupCoordinator {
         this.scope = scope
         refresh()
         scope.launch {
+            runCatching { moveCameraFolder() }
+                .onFailure { SafeLog.w(TAG, "Could not update the photo library folder", it) }
+        }
+        scope.launch {
             combine(wanted(), activations) { wanted, _ -> wanted }.collectLatest { wanted ->
                 refresh()
                 if (!wanted || _access.value != PhotoAccess.NOT_DETERMINED) return@collectLatest
@@ -119,6 +123,22 @@ object PhotoBackupCoordinator {
                     channels.firstOrNull { it.chatId == prefs.storageChatId }
                         ?.backupFolders.orEmpty().contains(folder)
         }.distinctUntilChanged()
+    }
+
+    /**
+     * iOS can move the app's container between installs and updates. Backup folders hold absolute
+     * paths, so one saved before the move points nowhere; point it at the current camera folder.
+     */
+    private suspend fun moveCameraFolder() {
+        val channels = KoinPlatform.getKoin().get<ChannelRepository>()
+        val current = PhotoLibraryExporter.cameraDir.toString()
+        for (channel in channels.observeChannels().first()) {
+            val folders = channel.backupFolders
+            val stale = folders.filter { it != current && PhotoLibraryExporter.isCameraFolder(it) }
+            if (stale.isEmpty()) continue
+            SafeLog.d(TAG, "Photo library folder moved, updating ${channel.chatId}")
+            channels.setBackupFolders(channel.chatId, folders - stale.toSet() + current)
+        }
     }
 
     private suspend fun backUpNow() {

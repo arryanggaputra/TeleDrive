@@ -19,7 +19,6 @@ import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okio.Path
-import okio.Path.Companion.toPath
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSFileModificationDate
@@ -60,6 +59,15 @@ object PhotoLibraryExporter {
     val cameraDir: Path
         get() = root / "Camera"
 
+    /**
+     * iOS can move the app's container between installs and updates, which changes the absolute
+     * path of [cameraDir]. Saved paths are matched by this tail, which stays the same.
+     */
+    private const val CAMERA_TAIL = "/TeleDrive/photo-library/Camera"
+
+    /** Whether [path] is the camera folder, possibly saved under an earlier container path. */
+    fun isCameraFolder(path: String): Boolean = path.trimEnd('/').endsWith(CAMERA_TAIL)
+
     val isAuthorized: Boolean
         get() = PHPhotoLibrary.authorizationStatusForAccessLevel(PHAccessLevelReadWrite).let {
             it == PHAuthorizationStatusAuthorized || it == PHAuthorizationStatusLimited
@@ -77,16 +85,20 @@ object PhotoLibraryExporter {
      * Copies up to [limit] assets that TeleDrive does not hold, oldest first, stopping early once
      * [isStopped] says the time is up. Returns how many were written.
      *
-     * An asset exported before is skipped while its copy is still waiting on disk or [heldPaths]
-     * says Telegram holds it. Once the user deletes it from TeleDrive it is exported again, the same
-     * way a deleted file in an Android camera folder is backed up again on the next scan.
+     * An asset exported before is skipped while its copy is still waiting on disk or [heldNames]
+     * says Telegram holds it, in the trash too. Once the user deletes it from TeleDrive for good it is
+     * exported again, the same way a deleted file in an Android camera folder is backed up again on
+     * the next scan. A trashed copy keeps its backup record, so exporting it would only be skipped.
      */
     suspend fun exportNew(
         limit: Int = 200,
-        heldPaths: Set<String> = emptySet(),
+        heldNames: Set<String> = emptySet(),
         isStopped: () -> Boolean = { false }
     ): Int {
-        if (!isAuthorized) return 0
+        if (!isAuthorized) {
+            SafeLog.d(TAG, "No photo library access, nothing exported")
+            return 0
+        }
         cameraDir.mkdirs()
         val exported = ledger()
         val options = PHFetchOptions().apply {
@@ -101,26 +113,28 @@ object PhotoLibraryExporter {
                 continue
             }
             val id = asset.localIdentifier
-            if (exported.containsKey(id)) {
-                val path = exported[id]
-                if (path != null && (path in heldPaths || path.toPath().exists())) continue
-            }
+            val name = exported[id]
+            if (name != null && (name in heldNames || (cameraDir / name).exists())) continue
             val target = export(asset) ?: continue
-            remember(id, target.toString())
-            exported[id] = target.toString()
+            remember(id, target.name)
+            exported[id] = target.name
             written++
         }
-        if (written > 0) SafeLog.d(TAG, "Exported $written library items")
+        SafeLog.d(
+            TAG,
+            "Exported $written of ${assets.count} library items, ${heldNames.size} held by Telegram"
+        )
         return written
     }
 
-    /** Paths of exported copies Telegram holds and the trash does not. */
-    suspend fun heldPaths(fileDao: FileDao, chatId: Long?): Set<String> {
-        val prefix = cameraDir.toString()
-        return fileDao.heldLocalPathsUnder(prefix, chatId)
-            .filter { it.startsWith(prefix) }
-            .toSet()
-    }
+    /**
+     * File names of exported copies Telegram holds, trashed ones included. Names rather than paths,
+     * so copies recorded under an earlier container path still count.
+     */
+    suspend fun heldNames(fileDao: FileDao, chatId: Long?): Set<String> =
+        fileDao.heldLocalPathsUnder("%$CAMERA_TAIL/", chatId)
+            .filter { isCameraFolder(it.substringBeforeLast('/')) }
+            .mapTo(mutableSetOf()) { it.substringAfterLast('/') }
 
     /** Frees the space of copies Telegram now holds; the originals stay in the photo library. */
     suspend fun pruneBackedUp(fileDao: FileDao, chatId: Long?) {
@@ -175,8 +189,8 @@ object PhotoLibraryExporter {
     }
 
     /**
-     * Asset identifier to the path of its last copy. Lines are "id<TAB>path", and a later line for
-     * the same asset replaces an earlier one; lines from older versions carry no path.
+     * Asset identifier to the file name of its last copy. Lines are "id<TAB>name", and a later line
+     * for the same asset replaces an earlier one. Older versions wrote a full path, or nothing.
      */
     private fun ledger(): MutableMap<String, String?> = synchronized(lock) {
         val file = root / LEDGER
@@ -188,19 +202,23 @@ object PhotoLibraryExporter {
         val entries = mutableMapOf<String, String?>()
         for (line in lines) {
             val tab = line.indexOf('\t')
-            if (tab < 0) entries[line] = null else entries[line.substring(0, tab)] = line.substring(tab + 1)
+            if (tab < 0) {
+                entries[line] = null
+            } else {
+                entries[line.substring(0, tab)] = line.substring(tab + 1).substringAfterLast('/')
+            }
         }
         // Replaced entries pile up as photos are exported again; drop them now and then.
         if (lines.size > entries.size * 2 + 100) {
-            file.writeText(entries.entries.joinToString("") { (id, path) ->
-                if (path == null) "$id\n" else "$id\t$path\n"
+            file.writeText(entries.entries.joinToString("") { (id, name) ->
+                if (name == null) "$id\n" else "$id\t$name\n"
             })
         }
         entries
     }
 
-    private fun remember(id: String, path: String) = synchronized(lock) {
+    private fun remember(id: String, name: String) = synchronized(lock) {
         root.mkdirs()
-        (root / LEDGER).appendText("$id\t$path\n")
+        (root / LEDGER).appendText("$id\t$name\n")
     }
 }

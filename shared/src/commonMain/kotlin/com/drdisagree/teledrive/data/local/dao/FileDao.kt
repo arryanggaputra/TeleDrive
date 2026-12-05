@@ -87,11 +87,14 @@ interface FileDao {
     @Query("SELECT * FROM files WHERE localPath = :path AND chatId IS :chatId LIMIT 1")
     suspend fun byLocalPath(path: String, chatId: Long?): FileEntity?
 
-    /** Local paths under [prefix] whose file is on Telegram and not in the trash. */
+    /**
+     * Local paths under [prefix] whose file is on Telegram, trashed or not. A trashed file keeps its
+     * backup record, so backup skips its source until it is deleted for good.
+     */
     @Query(
         """SELECT localPath FROM files
         WHERE chatId IS :chatId AND localPath LIKE :prefix || '%'
-        AND messageId IS NOT NULL AND trashedAt IS NULL"""
+        AND messageId IS NOT NULL"""
     )
     suspend fun heldLocalPathsUnder(prefix: String, chatId: Long?): List<String>
 
