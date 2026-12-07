@@ -54,7 +54,7 @@ class DesktopThumbnailStore(
 
     /** One stream at a time keeps a folder of videos from saturating the connection. */
     private val streamSemaphore = Semaphore(1)
-    private val streamServer = MediaStreamServer()
+    private val streamServer = MediaStreamServer(responseLimit = STREAM_RESPONSE_BYTES)
 
     /** Videos whose stream gave no frame; not retried this session, as each try costs data. */
     private val streamFailures = ConcurrentHashMap.newKeySet<String>()
@@ -290,7 +290,8 @@ class DesktopThumbnailStore(
         var source: BoundedTelegramByteSource? = null
         val image = try {
             val url = streamServer.serve(entity.name, entity.mimeType) {
-                BoundedTelegramByteSource(telegramClient, remoteFileId).also { source = it }
+                BoundedTelegramByteSource(telegramClient, remoteFileId, STREAM_BUDGET_BYTES)
+                    .also { source = it }
             }
             runCatching { VlcFrameGrabber.grabStream(url) }.getOrNull()
         } finally {
@@ -321,5 +322,11 @@ class DesktopThumbnailStore(
         const val MAX_DIMENSION = 512
         const val IMAGE_SCALE_MODE = Image.SCALE_SMOOTH
         const val TAG = "DesktopThumbnailStore"
+
+        /** Short responses keep VLC from reading far past the first frame. */
+        const val STREAM_RESPONSE_BYTES = 512L * 1024L
+
+        /** A grab needing more than this gives up rather than pull more of the video. */
+        const val STREAM_BUDGET_BYTES = 16L * 1024L * 1024L
     }
 }

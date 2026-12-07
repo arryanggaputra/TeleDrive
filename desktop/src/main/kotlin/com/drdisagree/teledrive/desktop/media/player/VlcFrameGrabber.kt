@@ -20,20 +20,26 @@ import uk.co.caprica.vlcj.player.embedded.videosurface.callback.format.RV32Buffe
  */
 internal object VlcFrameGrabber {
 
-    fun grab(file: File): BufferedImage? = grab(file.absolutePath, LOCAL_TIMEOUT_SECONDS)
-
-    /** Grabs from a stream URL; reads only as far as the frame needs, given more time to buffer. */
-    fun grabStream(url: String): BufferedImage? = grab(url, STREAM_TIMEOUT_SECONDS)
-
-    private fun grab(mrl: String, timeoutSeconds: Long): BufferedImage? {
+    fun grab(file: File): BufferedImage? {
         if (!VlcPlayback.available) return null
         for (seconds in FRAME_SECONDS) {
-            grabAt(mrl, seconds, timeoutSeconds)?.let { return it }
+            grabAt(file.absolutePath, mediaOptions(seconds), LOCAL_TIMEOUT_SECONDS)
+                ?.let { return it }
         }
         return null
     }
 
-    private fun grabAt(mrl: String, seconds: Double, timeoutSeconds: Long): BufferedImage? {
+    /**
+     * Grabs the first frame from a stream URL. Seeking in would read through that much of the
+     * video, which for high-bitrate camera footage is many megabytes a second, and VLC's default
+     * read-ahead would pull megabytes more.
+     */
+    fun grabStream(url: String): BufferedImage? {
+        if (!VlcPlayback.available) return null
+        return grabAt(url, mediaOptions(0.0) + STREAM_OPTIONS, STREAM_TIMEOUT_SECONDS)
+    }
+
+    private fun grabAt(mrl: String, options: Array<String>, timeoutSeconds: Long): BufferedImage? {
         val factory = VlcPlayback.factory ?: return null
         val result = CompletableFuture<BufferedImage?>()
         val player = factory.mediaPlayers().newEmbeddedMediaPlayer()
@@ -48,7 +54,7 @@ internal object VlcFrameGrabber {
                     result.complete(null)
                 }
             })
-            if (!player.media().play(mrl, *mediaOptions(seconds))) return null
+            if (!player.media().play(mrl, *options)) return null
             runCatching { result.get(timeoutSeconds, TimeUnit.SECONDS) }.getOrNull()
         } finally {
             runCatching { player.controls().stop() }
@@ -146,6 +152,15 @@ internal object VlcFrameGrabber {
 
     /** One second in skips black lead-ins; the start covers clips shorter than that. */
     private val FRAME_SECONDS = doubleArrayOf(1.0, 0.0)
+    /**
+     * VLC's read-ahead (buffer in KiB, read size in bytes) and buffering (milliseconds) cut to what
+     * one frame needs; the defaults read several megabytes past it.
+     */
+    private val STREAM_OPTIONS = arrayOf(
+        ":prefetch-buffer-size=16",
+        ":prefetch-read-size=16384",
+        ":network-caching=0"
+    )
     private const val LOCAL_TIMEOUT_SECONDS = 10L
     private const val STREAM_TIMEOUT_SECONDS = 45L
     private const val MAX_FRAME_EDGE = 1024.0
