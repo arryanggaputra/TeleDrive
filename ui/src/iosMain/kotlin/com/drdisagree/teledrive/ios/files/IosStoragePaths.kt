@@ -34,7 +34,13 @@ class IosStoragePaths : AppStoragePaths {
 
     override val externalCacheDir: Path? = null
 
-    override val externalStorageRoot: Path? = null
+    /**
+     * Without this, a backed-up file's folder is resolved from its full absolute path (there is no
+     * other root to make it relative to), which embeds the container's UUID. Reinstalling moves the
+     * container, so every reinstall created a fresh, differently-named folder chain for the same
+     * camera folder instead of reusing it.
+     */
+    override val externalStorageRoot: Path = root / "photo-library"
 
     companion object {
         fun directory(kind: NSSearchPathDirectory): Path {

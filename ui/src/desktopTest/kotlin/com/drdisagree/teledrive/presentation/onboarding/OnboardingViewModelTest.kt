@@ -91,5 +91,6 @@ class OnboardingViewModelTest {
         override val supportsScreenCaptureBlocking = false
         override val supportsDynamicColor = false
         override val usesPointerSelection = false
+        override val compactTopBar = false
     }
 }

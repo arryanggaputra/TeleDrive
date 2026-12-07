@@ -1119,19 +1119,41 @@ class TdJsonTelegramClient(
 
     override suspend fun fetchThumbnail(chatId: Long, messageId: Long): ByteArray? {
         val message = runCatching { getMessage(chatId, messageId) }.getOrNull() ?: return null
-        val content = message["content"]?.takeIf { it.type == "messageDocument" } ?: return null
-        val document = content["document"] ?: return null
+        val content = message["content"] ?: return null
+        val (thumbnailFile, miniThumbnail) = when (content.type) {
+            "messageDocument" -> content["document"]?.let {
+                it["thumbnail"]?.get("file") to it["minithumbnail"]?.bytes("data")
+            }
 
-        document["thumbnail"]?.get("file")?.let { thumbnailFile ->
+            "messageVideo" -> content["video"]?.let {
+                it["thumbnail"]?.get("file") to it["minithumbnail"]?.bytes("data")
+            }
+
+            "messageAnimation" -> content["animation"]?.let {
+                it["thumbnail"]?.get("file") to it["minithumbnail"]?.bytes("data")
+            }
+
+            "messagePhoto" -> content["photo"]?.let { photo ->
+                val sizes = photo.objects("sizes")
+                val small = sizes.filter { it.int("width") >= THUMBNAIL_EDGE }
+                    .minByOrNull { it.int("width") }
+                    ?: sizes.maxByOrNull { it.int("width") }
+                small?.get("photo") to photo["minithumbnail"]?.bytes("data")
+            }
+
+            else -> null
+        } ?: (null to null)
+
+        thumbnailFile?.let { file ->
             val downloaded = runCatching {
-                downloadFile(thumbnailFile.int("id"), THUMBNAIL_PRIORITY, synchronous = true)
+                downloadFile(file.int("id"), THUMBNAIL_PRIORITY, synchronous = true)
             }.getOrNull()
             val path = downloaded?.get("local")?.string("path")?.takeIf { it.isNotEmpty() }
             if (path != null) {
                 runCatching { pathOf(path).readBytes() }.getOrNull()?.let { return it }
             }
         }
-        return document["minithumbnail"]?.bytes("data")
+        return miniThumbnail
     }
 
     private suspend fun remoteFile(remoteFileId: String): TdObject = try {
@@ -1490,6 +1512,16 @@ class TdJsonTelegramClient(
                     mimeType = video.string("mime_type"),
                     caption = body["caption"]?.string("text").orEmpty(),
                     miniThumbnail = video["minithumbnail"]?.bytes("data")
+                )
+            }
+
+            "messageAnimation" -> body["animation"]?.let { animation ->
+                remoteDocument(
+                    file = animation["animation"],
+                    fileName = animation.string("file_name"),
+                    mimeType = animation.string("mime_type"),
+                    caption = body["caption"]?.string("text").orEmpty(),
+                    miniThumbnail = animation["minithumbnail"]?.bytes("data")
                 )
             }
 

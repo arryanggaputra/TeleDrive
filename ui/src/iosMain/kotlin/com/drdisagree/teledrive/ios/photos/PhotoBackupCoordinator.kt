@@ -1,6 +1,14 @@
 package com.drdisagree.teledrive.ios.photos
 
 import com.drdisagree.teledrive.core.common.SafeLog
+import com.drdisagree.teledrive.core.common.currentTimeMillis
+import com.drdisagree.teledrive.data.local.dao.FileDao
+import com.drdisagree.teledrive.data.local.dao.FolderDao
+import com.drdisagree.teledrive.data.local.dao.FolderTombstoneDao
+import com.drdisagree.teledrive.data.local.database.TeleDriveDatabase
+import com.drdisagree.teledrive.data.local.database.inImmediateTransaction
+import com.drdisagree.teledrive.data.local.entity.FolderTombstoneEntity
+import com.drdisagree.teledrive.data.repository.FolderPathResolver
 import com.drdisagree.teledrive.domain.repository.ChannelRepository
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import com.drdisagree.teledrive.ios.background.BackgroundTasks
@@ -87,6 +95,8 @@ object PhotoBackupCoordinator {
         scope.launch {
             runCatching { moveCameraFolder() }
                 .onFailure { SafeLog.w(TAG, "Could not update the photo library folder", it) }
+            runCatching { mergeCameraFolders() }
+                .onFailure { SafeLog.w(TAG, "Could not merge duplicate camera folders", it) }
         }
         scope.launch {
             combine(wanted(), activations) { wanted, _ -> wanted }.collectLatest { wanted ->
@@ -138,6 +148,43 @@ object PhotoBackupCoordinator {
             if (stale.isEmpty()) continue
             SafeLog.d(TAG, "Photo library folder moved, updating ${channel.chatId}")
             channels.setBackupFolders(channel.chatId, folders - stale.toSet() + current)
+        }
+    }
+
+    /**
+     * Before the path fix, every reinstall's container UUID made a fresh, differently-parented
+     * "Camera" folder instead of reusing the old one, so several can exist for one channel. Folds
+     * them, and anything they hold, into the one the camera folder now resolves to.
+     */
+    private suspend fun mergeCameraFolders() {
+        val koin = KoinPlatform.getKoin()
+        val folderDao = koin.get<FolderDao>()
+        val fileDao = koin.get<FileDao>()
+        val tombstoneDao = koin.get<FolderTombstoneDao>()
+        val folderPathResolver = koin.get<FolderPathResolver>()
+        val database = koin.get<TeleDriveDatabase>()
+        val channels = koin.get<ChannelRepository>()
+        val cameraName = PhotoLibraryExporter.cameraDir.name
+        for (channel in channels.observeChannels().first()) {
+            val chatId = channel.chatId
+            val duplicates = folderDao.allFolders(chatId)
+                .filter { it.trashedAt == null && it.name.equals(cameraName, ignoreCase = true) }
+            if (duplicates.size <= 1) continue
+            val survivorId = folderPathResolver.resolveOrCreate(cameraName, chatId = chatId)
+                ?: continue
+            val now = currentTimeMillis()
+            database.inImmediateTransaction {
+                duplicates.filter { it.id != survivorId }.forEach { loser ->
+                    fileDao.moveAllBetweenFolders(loser.id, survivorId)
+                    fileDao.retargetTrashedBetweenFolders(loser.id, survivorId)
+                    folderDao.reparentChildren(loser.id, survivorId, now)
+                    folderDao.retargetTrashedChildren(loser.id, survivorId, now)
+                    tombstoneDao.upsert(listOf(FolderTombstoneEntity(loser.id, chatId, now)))
+                    folderDao.delete(loser.id)
+                }
+                folderDao.markPendingPublish()
+            }
+            SafeLog.d(TAG, "Merged ${duplicates.size - 1} duplicate camera folders for $chatId")
         }
     }
 

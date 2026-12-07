@@ -183,7 +183,7 @@ class TransferQueueDrainer(
 
                 is TransferOutcome.Failed -> {
                     attempt++
-                    if (attempt > maxRetries) {
+                    if (outcome.permanent || attempt > maxRetries) {
                         withContext(NonCancellable) {
                             transferDao.setFailed(
                                 transferId,

@@ -112,13 +112,15 @@ class TransferExecutor(
 
     private suspend fun executeUpload(transfer: TransferEntity): TransferOutcome {
         val fileId = transfer.fileId
-            ?: return TransferOutcome.Failed(messages.noFileReference)
+            ?: return TransferOutcome.Failed(messages.noFileReference, permanent = true)
         val entity = fileDao.byId(fileId)
-            ?: return TransferOutcome.Failed(messages.fileRecordMissing)
+            ?: return TransferOutcome.Failed(messages.fileRecordMissing, permanent = true)
         val localPath = entity.localPath
-            ?: return TransferOutcome.Failed(messages.noLocalCopy)
+            ?: return TransferOutcome.Failed(messages.noLocalCopy, permanent = true)
         val sourceFile = pathOf(localPath)
-        if (!sourceFile.exists()) return TransferOutcome.Failed(messages.localFileGone)
+        if (!sourceFile.exists()) {
+            return TransferOutcome.Failed(messages.localFileGone, permanent = true)
+        }
 
         val prefs = settingsRepository.preferences.first()
         val chatId = transfer.chatId
@@ -438,14 +440,14 @@ class TransferExecutor(
 
     private suspend fun executeDownload(transfer: TransferEntity): TransferOutcome {
         val fileId = transfer.fileId
-            ?: return TransferOutcome.Failed(messages.noFileReference)
+            ?: return TransferOutcome.Failed(messages.noFileReference, permanent = true)
         val entity = fileDao.byId(fileId)
-            ?: return TransferOutcome.Failed(messages.fileRecordMissing)
+            ?: return TransferOutcome.Failed(messages.fileRecordMissing, permanent = true)
 
         if (filePartDao.countOf(entity.id) > 1) return downloadInParts(transfer, entity)
 
         val remoteFileId = entity.remoteFileId
-            ?: return TransferOutcome.Failed(messages.noRemoteCopy)
+            ?: return TransferOutcome.Failed(messages.noRemoteCopy, permanent = true)
 
         val startedAt = currentTimeMillis()
         val ticker = ProgressTicker().apply { start(0, startedAt) }

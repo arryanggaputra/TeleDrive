@@ -88,15 +88,14 @@ interface FileDao {
     suspend fun byLocalPath(path: String, chatId: Long?): FileEntity?
 
     /**
-     * Local paths under [prefix] whose file is on Telegram, trashed or not. A trashed file keeps its
-     * backup record, so backup skips its source until it is deleted for good.
+     * Names among [names] whose file is on Telegram, trashed or not. Matched by name rather than
+     * localPath, which "Delete local copy after upload" clears once the upload finishes.
      */
     @Query(
-        """SELECT localPath FROM files
-        WHERE chatId IS :chatId AND localPath LIKE :prefix || '%'
-        AND messageId IS NOT NULL"""
+        """SELECT name FROM files
+        WHERE chatId IS :chatId AND messageId IS NOT NULL AND name IN (:names)"""
     )
-    suspend fun heldLocalPathsUnder(prefix: String, chatId: Long?): List<String>
+    suspend fun heldNamesAmong(names: Collection<String>, chatId: Long?): List<String>
 
     @Query(
         """SELECT * FROM files

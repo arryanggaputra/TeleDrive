@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,6 +53,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
@@ -241,54 +243,69 @@ fun HomeScreen(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         snackbarHost = { BottomBarSnackbarHost(snackbarHostState) },
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(stringResource(Res.string.app_name)) },
-                subtitle = {
-                    AnimatedVisibility(
-                        visible = status != null,
-                        enter = fadeIn() + expandVertically(),
-                        exit = fadeOut() + shrinkVertically()
+            val subtitleContent: @Composable () -> Unit = {
+                AnimatedVisibility(
+                    visible = status != null,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically()
+                ) {
+                    val shown = status ?: lastConnectionStatus
+                    if (shown != null) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ConnectionDot(status = shown.indicator)
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(shown.labelRes))
+                        }
+                    }
+                }
+                lastConnectionStatus = status ?: lastConnectionStatus
+            }
+            val topBarActions: @Composable RowScope.() -> Unit = {
+                if (state.appLockEnabled) {
+                    IconButton(onClick = viewModel::lockNow) {
+                        Icon(
+                            Icons.Filled.Lock,
+                            contentDescription = stringResource(Res.string.home_lock_app)
+                        )
+                    }
+                }
+                state.activeChannel?.let { channel ->
+                    val driveCount by viewModel.driveCount.collectAsStateWithLifecycle()
+                    IconButton(
+                        onClick = onOpenChannels,
+                        modifier = Modifier.padding(end = 8.dp)
                     ) {
-                        val shown = status ?: lastConnectionStatus
-                        if (shown != null) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                ConnectionDot(status = shown.indicator)
-                                Spacer(Modifier.width(4.dp))
-                                Text(stringResource(shown.labelRes))
-                            }
-                        }
-                    }
-                    lastConnectionStatus = status ?: lastConnectionStatus
-                },
-                actions = {
-                    if (state.appLockEnabled) {
-                        IconButton(onClick = viewModel::lockNow) {
-                            Icon(
-                                Icons.Filled.Lock,
-                                contentDescription = stringResource(Res.string.home_lock_app)
+                        DriveAvatarSwitcher(
+                            channel = channel,
+                            canCycle = driveCount > 1,
+                            onCycle = viewModel::cycleDrive,
+                            size = AVATAR_SIZE,
+                            contentDescription = stringResource(
+                                Res.string.home_open_drives
                             )
-                        }
+                        )
                     }
-                    state.activeChannel?.let { channel ->
-                        val driveCount by viewModel.driveCount.collectAsStateWithLifecycle()
-                        IconButton(
-                            onClick = onOpenChannels,
-                            modifier = Modifier.padding(end = 8.dp)
-                        ) {
-                            DriveAvatarSwitcher(
-                                channel = channel,
-                                canCycle = driveCount > 1,
-                                onCycle = viewModel::cycleDrive,
-                                size = AVATAR_SIZE,
-                                contentDescription = stringResource(
-                                    Res.string.home_open_drives
-                                )
-                            )
+                }
+            }
+            if (capabilities.compactTopBar) {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(stringResource(Res.string.app_name))
+                            subtitleContent()
                         }
-                    }
-                },
-                scrollBehavior = scrollBehavior
-            )
+                    },
+                    actions = topBarActions,
+                    scrollBehavior = scrollBehavior
+                )
+            } else {
+                LargeFlexibleTopAppBar(
+                    title = { Text(stringResource(Res.string.app_name)) },
+                    subtitle = subtitleContent,
+                    actions = topBarActions,
+                    scrollBehavior = scrollBehavior
+                )
+            }
         }
     ) { padding ->
         if (state.loading) {

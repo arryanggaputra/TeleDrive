@@ -82,8 +82,9 @@ object PhotoLibraryExporter {
     }
 
     /**
-     * Copies up to [limit] assets that TeleDrive does not hold, oldest first, stopping early once
-     * [isStopped] says the time is up. Returns how many were written.
+     * Copies up to [limit] assets that TeleDrive does not hold, newest first so recent photos back
+     * up right away while older ones backfill over later scans, stopping early once [isStopped] says
+     * the time is up. Returns how many were written.
      *
      * An asset exported before is skipped while its copy is still waiting on disk or [heldNames]
      * says Telegram holds it, in the trash too. Once the user deletes it from TeleDrive for good it is
@@ -102,7 +103,7 @@ object PhotoLibraryExporter {
         cameraDir.mkdirs()
         val exported = ledger()
         val options = PHFetchOptions().apply {
-            sortDescriptors = listOf(NSSortDescriptor(key = "creationDate", ascending = true))
+            sortDescriptors = listOf(NSSortDescriptor(key = "creationDate", ascending = false))
         }
         val assets = PHAsset.fetchAssetsWithOptions(options)
         var written = 0
@@ -128,13 +129,15 @@ object PhotoLibraryExporter {
     }
 
     /**
-     * File names of exported copies Telegram holds, trashed ones included. Names rather than paths,
-     * so copies recorded under an earlier container path still count.
+     * File names of exported copies Telegram holds, trashed ones included. Matched by name, not
+     * localPath: "Delete local copy after upload" clears localPath once the upload finishes, which
+     * would otherwise make an already-backed-up asset look new and export it again as a duplicate.
      */
-    suspend fun heldNames(fileDao: FileDao, chatId: Long?): Set<String> =
-        fileDao.heldLocalPathsUnder("%$CAMERA_TAIL/", chatId)
-            .filter { isCameraFolder(it.substringBeforeLast('/')) }
-            .mapTo(mutableSetOf()) { it.substringAfterLast('/') }
+    suspend fun heldNames(fileDao: FileDao, chatId: Long?): Set<String> {
+        val exportedNames = ledger().values.filterNotNullTo(mutableSetOf())
+        if (exportedNames.isEmpty()) return emptySet()
+        return fileDao.heldNamesAmong(exportedNames, chatId).toSet()
+    }
 
     /** Frees the space of copies Telegram now holds; the originals stay in the photo library. */
     suspend fun pruneBackedUp(fileDao: FileDao, chatId: Long?) {

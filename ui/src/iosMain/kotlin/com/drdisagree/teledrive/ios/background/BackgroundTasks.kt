@@ -10,6 +10,7 @@ import com.drdisagree.teledrive.domain.model.BackupTrigger
 import com.drdisagree.teledrive.domain.repository.BackupRepository
 import com.drdisagree.teledrive.domain.repository.CacheRepository
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
+import com.drdisagree.teledrive.domain.repository.SyncRepository
 import com.drdisagree.teledrive.domain.repository.TelegramAuthRepository
 import com.drdisagree.teledrive.domain.repository.TrashRepository
 import com.drdisagree.teledrive.ios.photos.PhotoLibraryExporter
@@ -144,6 +145,10 @@ object BackgroundTasks {
             } != null
             if (!ready) return false
 
+            if (!isStopped()) {
+                runCatching { koin.get<SyncRepository>().incrementalSync() }
+                    .onFailure { SafeLog.w(TAG, "Background sync failed", it) }
+            }
             if (settings.autoBackupEnabled) {
                 // The scan copies new library photos first (PhotoLibrarySourcePreparer).
                 if (!isStopped()) koin.get<BackupRepository>().startBackup(

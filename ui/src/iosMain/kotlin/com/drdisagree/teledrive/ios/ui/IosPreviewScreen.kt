@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -181,6 +182,10 @@ fun IosPreviewScreen(
     }
 
     Scaffold(
+        // PreviewTopBar is an overlay drawn over full-bleed content, not a topBar slot, and it
+        // already reserves the status bar inset itself; Scaffold's own default would reserve it
+        // a second time, pushing the bar and the content below it down twice as far.
+        contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         val focusRequester = remember { FocusRequester() }

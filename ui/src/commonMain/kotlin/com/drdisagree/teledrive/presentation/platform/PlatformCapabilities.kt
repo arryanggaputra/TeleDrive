@@ -17,6 +17,9 @@ interface PlatformCapabilities {
     val supportsDynamicColor: Boolean
 
     val usesPointerSelection: Boolean
+
+    /** iOS: Material3's large flexible app bar reads too tall against iOS conventions. */
+    val compactTopBar: Boolean
 }
 
 val LocalPlatformCapabilities = staticCompositionLocalOf<PlatformCapabilities> {
