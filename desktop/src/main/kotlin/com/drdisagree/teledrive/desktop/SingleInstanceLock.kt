@@ -10,8 +10,6 @@ import java.nio.file.StandardOpenOption
  */
 class SingleInstanceLock(private val directory: File) {
 
-    private var channel: FileChannel? = null
-
     fun acquire(): Boolean = runCatching {
         directory.mkdirs()
         val opened = FileChannel.open(
@@ -31,5 +29,12 @@ class SingleInstanceLock(private val directory: File) {
 
     private companion object {
         const val LOCK_FILE = "app.lock"
+
+        /**
+         * Held statically: callers drop the lock object, and a collected channel closes and
+         * releases the lock, letting a second instance start.
+         */
+        @Volatile
+        var channel: FileChannel? = null
     }
 }
