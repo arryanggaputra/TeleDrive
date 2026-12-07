@@ -29,5 +29,6 @@ class DesktopStoragePaths : AppStoragePaths {
 
     override val externalCacheDir: Path? = null
 
-    override val externalStorageRoot: Path? = null
+    override val externalStorageRoot: Path? =
+        System.getProperty("user.home")?.takeIf { it.isNotBlank() }?.let(::File)?.toOkioPath()
 }

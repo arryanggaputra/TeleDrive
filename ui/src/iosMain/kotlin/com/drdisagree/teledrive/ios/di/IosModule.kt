@@ -56,6 +56,8 @@ import com.drdisagree.teledrive.data.local.database.MIGRATION_13_14
 import com.drdisagree.teledrive.data.local.database.MIGRATION_14_15
 import com.drdisagree.teledrive.data.local.database.MIGRATION_15_16
 import com.drdisagree.teledrive.data.local.database.MIGRATION_16_17
+import com.drdisagree.teledrive.data.local.database.MIGRATION_17_18
+import com.drdisagree.teledrive.data.local.database.MIGRATION_18_19
 import com.drdisagree.teledrive.data.local.database.MIGRATION_1_2
 import com.drdisagree.teledrive.data.local.database.MIGRATION_2_3
 import com.drdisagree.teledrive.data.local.database.MIGRATION_3_4
@@ -97,6 +99,10 @@ import com.drdisagree.teledrive.ios.transfer.IosTransferScheduler
 import com.drdisagree.teledrive.presentation.di.sharedUiModule
 import com.drdisagree.teledrive.presentation.platform.PlatformCapabilities
 import com.drdisagree.teledrive.presentation.platform.StandardFolderPaths
+import com.drdisagree.teledrive.core.files.SpaceCleanupScheduler
+import com.drdisagree.teledrive.core.media.ChannelPhotoPreparer
+import com.drdisagree.teledrive.ios.files.IosSpaceCleanupScheduler
+import com.drdisagree.teledrive.ios.media.IosChannelPhotoPreparer
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
@@ -144,6 +150,8 @@ fun iosModule(
     single { IosPendingShare() }
     single<PendingShare> { get<IosPendingShare>() }
     singleOf(::IosLocalCopyDeleter) bind LocalCopyDeleter::class
+    singleOf(::IosSpaceCleanupScheduler) bind SpaceCleanupScheduler::class
+    singleOf(::IosChannelPhotoPreparer) bind ChannelPhotoPreparer::class
     singleOf(::IosMediaMetadataExtractor) bind MediaMetadataExtractor::class
     singleOf(::IosThumbnailStore) bind ThumbnailStore::class
     singleOf(::NoopThumbnailMemoryCache) bind ThumbnailMemoryCache::class
@@ -190,7 +198,9 @@ fun iosModule(
                 MIGRATION_13_14,
                 MIGRATION_14_15,
                 MIGRATION_15_16,
-                MIGRATION_16_17
+                MIGRATION_16_17,
+                MIGRATION_17_18,
+                MIGRATION_18_19
             )
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(ioDispatcher)

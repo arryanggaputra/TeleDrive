@@ -179,6 +179,8 @@
     <string name="session_broken_action">Войти снова</string>
     <string name="session_broken_message">Устройство не может прочитать сохраненную сессию Telegram. Это происходит при переносе данных или смене блокировки экрана. Ваши файлы в безопасности. Войдите заново.</string>
     <string name="session_broken_title">Сессия недоступна</string>
+    <string name="session_revoked_message">Telegram завершил этот сеанс, например через раздел «Устройства» в другом приложении Telegram. Ваши файлы в безопасности в канале. Войдите снова, чтобы открыть их.</string>
+    <string name="session_revoked_title">Выполнен выход из Telegram</string>
 
     <!-- Onboarding flow -->
     <string name="onboarding_action_continue">Продолжить</string>
@@ -523,6 +525,9 @@
     <string name="player_volume">Громкость</string>
     <string name="player_track_unsupported">Не поддерживается на этом устройстве</string>
     <string name="player_codec_unsupported">Устройство не может декодировать это видео. Скачайте его и откройте в другом плеере.</string>
+    <string name="preview_play_in_another_app">Воспроизвести в другом приложении</string>
+    <string name="preview_no_player_app">На этом устройстве нет приложения для воспроизведения</string>
+    <string name="preview_stream_failed">Не удалось запустить трансляцию</string>
     <string name="player_exit_full_screen">Выйти из полноэкранного режима</string>
     <string name="player_fewer_controls">Меньше элементов управления</string>
     <string name="player_full_screen">Полный экран</string>
@@ -701,6 +706,7 @@
     <string name="settings_free_up_none">Нет загруженных файлов, занимающих локальную память</string>
     <string name="settings_clear_thumbnails_action">Очистить миниатюры</string>
     <string name="settings_clear_thumbnails_title">Очистить миниатюры?</string>
+    <string name="settings_free_up_space_started">Место освобождается в фоновом режиме</string>
     <string name="settings_free_up_space_title">Освободить %1$s?</string>
     <string name="settings_delete_after_upload">Удалять локальную копию после бэкапа</string>
     <string name="settings_delete_after_upload_summary">Удаляет файл с этого устройства, когда он сохранён в канале и его хеш совпадает. Файлы, доступные офлайн, не удаляются.</string>
@@ -1015,4 +1021,13 @@
         <item>Bahasa Indonesia</item>
         <item>Italiano</item>
     </string-array>
+    <string name="settings_back_new_files_instantly">Сразу сохранять новые файлы</string>
+    <string name="settings_uploads_new_files_soon">Загружает новые и изменённые файлы сразу после появления</string>
+    <string name="settings_start_with_computer">Запускать вместе с компьютером</string>
+    <string name="settings_start_with_computer_summary">Открывается в трее, чтобы резервное копирование продолжалось</string>
+    <string name="channels_change_picture">Изменить изображение</string>
+    <string name="channels_choose_from_device">Выбрать на устройстве</string>
+    <string name="channels_remove_picture">Удалить изображение</string>
+    <string name="channels_updating_picture">Обновление изображения…</string>
+    <string name="error_image_unreadable">Не удалось прочитать изображение</string>
 </resources>

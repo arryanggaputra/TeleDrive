@@ -52,6 +52,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.callbackFlow
@@ -114,6 +115,12 @@ class TdJsonTelegramClient(
 
     private val _authState = MutableStateFlow<TelegramAuthState>(TelegramAuthState.Uninitialized)
     override val authState: StateFlow<TelegramAuthState> = _authState.asStateFlow()
+
+    private val _sessionRevoked = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override val sessionRevoked: Flow<Unit> = _sessionRevoked.asSharedFlow()
+
+    @Volatile
+    private var signingOut = false
 
     private val _connectionState = MutableStateFlow(TelegramConnectionState.CONNECTING)
     override val connectionState: StateFlow<TelegramConnectionState> =
@@ -249,9 +256,15 @@ class TdJsonTelegramClient(
             "authorizationStateWaitRegistration" ->
                 _authState.value = TelegramAuthState.RegistrationRequired
 
-            "authorizationStateReady" -> _authState.value = TelegramAuthState.Ready
+            "authorizationStateReady" -> {
+                signingOut = false
+                _authState.value = TelegramAuthState.Ready
+            }
 
-            "authorizationStateLoggingOut" -> _authState.value = TelegramAuthState.LoggingOut
+            "authorizationStateLoggingOut" -> {
+                if (!signingOut) _sessionRevoked.tryEmit(Unit)
+                _authState.value = TelegramAuthState.LoggingOut
+            }
 
             "authorizationStateClosing" -> _authState.value = TelegramAuthState.Initializing
 
@@ -414,6 +427,7 @@ class TdJsonTelegramClient(
      * account stuck.
      */
     override suspend fun logout() {
+        signingOut = true
         runCatching { send(td("logOut")) }
             .onFailure { SafeLog.w(TAG, "Remote sign out failed, dropping session locally") }
         runCatching { send(td("close")) }
@@ -648,6 +662,25 @@ class TdJsonTelegramClient(
         return title
     }
 
+    override suspend fun setChannelPhoto(chatId: Long, path: String?): String? {
+        awaitAuthorized()
+        val before = getChat(chatId)["photo"]?.get("small")?.int("id")
+        send(td("setChatPhoto") {
+            put("chat_id", chatId)
+            if (path != null) {
+                put("photo", td("inputChatPhotoStatic") { put("photo", localFile(path)) })
+            }
+        })
+        if (path == null) return null
+        val changed = withTimeoutOrNull(PHOTO_UPDATE_WAIT_MS.milliseconds) {
+            while (getChat(chatId)["photo"]?.get("small")?.int("id") == before) {
+                delay(PHOTO_UPDATE_POLL_MS.milliseconds)
+            }
+            true
+        } ?: false
+        return if (changed) fetchChannelPhoto(chatId) else null
+    }
+
     override suspend fun fetchChannelPhoto(chatId: Long): String? {
         awaitAuthorized()
         val chat = getChat(chatId)
@@ -735,8 +768,12 @@ class TdJsonTelegramClient(
                 val type = chat["type"]?.takeIf { it.type == "chatTypeSupergroup" }
                     ?: return@runCatchingCancellable null
                 val title = chat.string("title")
-                if (!type.bool("is_channel") || !isDriveTitle(title)) return@runCatchingCancellable null
-                if (!isOwnPrivateChannel(type.long("supergroup_id"))) return@runCatchingCancellable null
+                if (!type.bool("is_channel")) return@runCatchingCancellable null
+                val supergroupId = type.long("supergroup_id")
+                if (!isOwnPrivateChannel(supergroupId)) return@runCatchingCancellable null
+                if (!isDriveTitle(title) && !hasStorageMarker(supergroupId)) {
+                    return@runCatchingCancellable null
+                }
                 StorageChannel(
                     chatId = chatId,
                     title = title,
@@ -1643,6 +1680,8 @@ class TdJsonTelegramClient(
         private const val HISTORY_RETRIES = 3
         private const val HISTORY_RETRY_MS = 400L
         private const val PHOTO_PRIORITY = 16
+        private const val PHOTO_UPDATE_WAIT_MS = 15_000L
+        private const val PHOTO_UPDATE_POLL_MS = 500L
         private const val MAX_LABEL_LENGTH = 48
         private const val STORAGE_CHAT_TITLE = "TeleDrive"
         private const val WRONG_DATABASE_KEY_CODE = 401

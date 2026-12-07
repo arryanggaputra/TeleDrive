@@ -28,6 +28,7 @@
     <string name="transfer_error_no_remote_copy">Файл не имеет копии на сервере</string>
     <string name="transfer_error_save_failed">Не удалось сохранить скачанный файл</string>
     <string name="transfer_error_verify_failed">Скачанный файл не совпадает с оригиналом. Попробуйте скачать его снова.</string>
+    <string name="transfer_error_unexpected">Передача остановилась из-за непредвиденной ошибки. Попробуйте снова.</string>
     <string name="transfer_error_destination_full">Недостаточно свободного места в папке загрузок. Нужно %1$s.</string>
     <string name="transfer_error_cache_full">Недостаточно свободного места для временных файлов TeleDrive. Нужно %1$s.</string>
     <string name="transfer_error_upload_ended">Загрузка неожиданно завершилась</string>
@@ -50,6 +51,8 @@
     <string name="notification_downloading_one">Скачивание файла</string>
     <string name="notification_publish_progress">Обновлено файлов: %1$d из %2$d</string>
     <string name="notification_publish_waiting">Пауза из-за лимита Telegram · продолжение через %1$s</string>
+    <string name="notification_free_up_space_title">Освобождение места</string>
+    <string name="notification_free_up_space_running">Удаление локальных копий файлов с резервной копией</string>
     <string name="notification_publish_title">Сохранение изменений в Telegram</string>
     <string name="notification_transfer_and_more">%1$s и ещё %2$d</string>
     <string name="notification_transferring_many">Передача файлов: %1$d из %2$d</string>
@@ -59,6 +62,10 @@
     <string name="notification_update_title">Доступно обновление</string>
     <string name="notification_upload_failed">Ошибка загрузки</string>
     <string name="notification_upload_damaged">Загрузка повреждена</string>
+    <string name="notification_streaming_title">Трансляция: %1$s</string>
+    <string name="notification_streaming_stop">Остановить</string>
+    <string name="notification_channel_streaming">Трансляция</string>
+    <string name="notification_channel_streaming_desc">Показывается, пока видео воспроизводится в другом приложении</string>
     <string name="notification_uploading_many">Отправка файлов: %1$d из %2$d</string>
     <string name="notification_uploading_one">Отправка файла</string>
 </resources>

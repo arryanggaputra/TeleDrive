@@ -54,6 +54,9 @@ class AppViewModel(
     private val _sessionBroken = MutableStateFlow(false)
     val sessionBroken: StateFlow<Boolean> = _sessionBroken.asStateFlow()
 
+    private val _sessionRevoked = MutableStateFlow(false)
+    val sessionRevoked: StateFlow<Boolean> = _sessionRevoked.asStateFlow()
+
     private val _driveMissing = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val driveMissing = _driveMissing.asSharedFlow()
 
@@ -87,6 +90,15 @@ class AppViewModel(
             if (started is AppResult.Failure) _sessionBroken.value = true
         }
         checkForUpdate()
+        telegramAuthRepository.sessionRevoked
+            .onEach { if (uiState.value.onboardingComplete) _sessionRevoked.value = true }
+            .launchIn(viewModelScope)
+        combine(telegramAuthRepository.authState, uiState) { auth, ui ->
+            !ui.loading && ui.onboardingComplete && auth == TelegramAuthState.WaitingForPhoneNumber
+        }
+            .filter { it }
+            .onEach { _sessionRevoked.value = true }
+            .launchIn(viewModelScope)
         combine(
             telegramAuthRepository.authState.map { it == TelegramAuthState.Ready },
             uiState.map { it.onboardingComplete }
@@ -117,7 +129,7 @@ class AppViewModel(
     /** Folders live with the active drive, so the check has to ask the channel. */
     private suspend fun catchUpBackup() {
         val chatId = settingsRepository.preferences.first().storageChatId ?: return
-        if (channelRepository.backupFolders(chatId).isEmpty()) return
+        if (channelRepository.activeBackupFolders(chatId).isEmpty()) return
         backupRepository.startBackup(BackupTrigger.SCHEDULED)
     }
 
@@ -177,6 +189,7 @@ class AppViewModel(
                 }
             }
             _sessionBroken.value = false
+            _sessionRevoked.value = false
         }
     }
 

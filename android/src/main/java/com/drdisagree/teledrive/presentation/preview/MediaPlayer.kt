@@ -1,7 +1,5 @@
 package com.drdisagree.teledrive.presentation.preview
 
-import androidx.compose.material3.Button
-import com.drdisagree.teledrive.resources.common_retry
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
@@ -14,6 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -41,11 +41,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
@@ -61,8 +67,10 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.mediacodec.MediaCodecDecoderException
@@ -75,15 +83,17 @@ import coil3.compose.AsyncImage
 import com.drdisagree.teledrive.core.media.PipController
 import com.drdisagree.teledrive.core.media.TelegramDataSourceFactory
 import com.drdisagree.teledrive.core.media.ThumbnailModel
+import com.drdisagree.teledrive.presentation.platform.rememberIsTv
 import com.drdisagree.teledrive.resources.Res
+import com.drdisagree.teledrive.resources.common_retry
 import com.drdisagree.teledrive.resources.player_codec_unsupported
 import com.drdisagree.teledrive.resources.player_playback_failed
 import com.drdisagree.teledrive.resources.player_unlock_controls
 import java.io.File
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * PlayerView renders only the video; controls are Compose so they follow the theme and window
@@ -127,7 +137,11 @@ fun MediaPlayer(
                     .getDecoderInfos(mimeType, requiresSecureDecoder, requiresTunnelingDecoder)
                     .filterNot { it.name in failedDecoders }
             }
-        holder.value = ExoPlayer.Builder(context, renderers).build().apply {
+        val loadControl = DefaultLoadControl.Builder()
+            .setTargetBufferBytes(MAX_BUFFER_BYTES)
+            .build()
+        val builder = ExoPlayer.Builder(context, renderers).setLoadControl(loadControl)
+        holder.value = builder.build().apply {
             trackSelectionParameters = trackSelectionParameters.buildUpon()
                 .setPreferredAudioLanguage(audioLanguage.ifEmpty { null })
                 .setPreferredTextLanguage(subtitleLanguage.ifEmpty { null })
@@ -212,8 +226,21 @@ fun MediaPlayer(
                 videoRatio = videoSize.toRational()
             }
 
+            override fun onTracksChanged(tracks: Tracks) {
+                if (tracks.containsType(C.TRACK_TYPE_VIDEO) &&
+                    !tracks.isTypeSupported(C.TRACK_TYPE_VIDEO, true)
+                ) {
+                    player.pause()
+                    decoderFailed = true
+                }
+            }
+
             override fun onPlayerError(error: PlaybackException) {
                 when (error.errorCode) {
+                    PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> {
+                        decoderFailed = true
+                    }
+
                     PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
                     PlaybackException.ERROR_CODE_DECODING_FAILED,
                     PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
@@ -277,10 +304,57 @@ fun MediaPlayer(
         else -> MaterialTheme.colorScheme.surfaceContainerLowest
     }
 
+    val tv = rememberIsTv()
+    val stageFocus = remember { FocusRequester() }
+    val playFocus = remember { FocusRequester() }
+    var focusPlayOnShow by remember { mutableStateOf(false) }
+    LaunchedEffect(tv, isActivePage, controlsVisible, player) {
+        if (!tv || !isActivePage || player == null) return@LaunchedEffect
+        if (!controlsVisible) {
+            runCatching { stageFocus.requestFocus() }
+        } else if (focusPlayOnShow) {
+            focusPlayOnShow = false
+            withFrameNanos { }
+            runCatching { playFocus.requestFocus() }
+        }
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(stageColor)
+            .focusRequester(stageFocus)
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                interactionTick++
+                val current = player ?: return@onPreviewKeyEvent false
+                val action = RemoteKeys.playerAction(
+                    event.nativeKeyEvent.keyCode,
+                    controlsVisible = visibleControls || locked
+                ) ?: return@onPreviewKeyEvent false
+                when (action) {
+                    RemoteAction.TOGGLE_PLAY ->
+                        if (current.isPlaying) current.pause() else current.play()
+
+                    RemoteAction.PLAY -> current.play()
+                    RemoteAction.PAUSE -> current.pause()
+                    RemoteAction.SEEK_BACK -> current.seekTo(
+                        (current.currentPosition - SEEK_STEP_MS).coerceAtLeast(0)
+                    )
+
+                    RemoteAction.SEEK_FORWARD -> current.seekTo(
+                        (current.currentPosition + SEEK_STEP_MS)
+                            .coerceAtMost(current.duration.coerceAtLeast(0))
+                    )
+
+                    RemoteAction.SHOW_CONTROLS -> {
+                        focusPlayOnShow = true
+                        notifyControls(true)
+                    }
+                }
+                true
+            }
+            .focusable()
     ) {
         if (audioOnly && player != null) {
             AudioStage(
@@ -404,7 +478,8 @@ fun MediaPlayer(
                     notifyControls(false)
                 },
                 onPreferredAudioLanguage = onPreferredAudioLanguage,
-                onPreferredSubtitleLanguage = onPreferredSubtitleLanguage
+                onPreferredSubtitleLanguage = onPreferredSubtitleLanguage,
+                playFocusRequester = playFocus
             )
         }
         if (locked) {
@@ -527,6 +602,8 @@ private fun VideoSize.toRational(): Rational? =
     if (width > 0 && height > 0) Rational(width, height) else null
 
 private const val CONTROLLER_TIMEOUT_MS = 3_000L
+private const val SEEK_STEP_MS = 10_000L
+private const val MAX_BUFFER_BYTES = 32 * 1024 * 1024
 private const val LOCK_ALPHA = 0.7f
 private const val LIGHT_LUMINANCE = 0.5f
 

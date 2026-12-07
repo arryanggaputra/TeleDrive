@@ -85,6 +85,7 @@ import com.drdisagree.teledrive.presentation.components.DamagedUploadsDialog
 import com.drdisagree.teledrive.presentation.components.LocalCompactLayout
 import com.drdisagree.teledrive.presentation.components.SessionBrokenDialog
 import com.drdisagree.teledrive.presentation.components.UpdateDialog
+import com.drdisagree.teledrive.presentation.components.enterFromSideOnly
 import com.drdisagree.teledrive.presentation.navigation.AppNavHost
 import com.drdisagree.teledrive.presentation.navigation.BottomBarHeight
 import com.drdisagree.teledrive.presentation.navigation.LocalBottomBarHeight
@@ -132,6 +133,7 @@ fun TeleDriveApp(
 
     val pendingUpdate by viewModel.pendingUpdate.collectAsStateWithLifecycle()
     val sessionBroken by viewModel.sessionBroken.collectAsStateWithLifecycle()
+    val sessionRevoked by viewModel.sessionRevoked.collectAsStateWithLifecycle()
     val damagedUploadNames by viewModel.damagedUploadNames.collectAsStateWithLifecycle()
     val urlOpener = LocalUrlOpener.current
 
@@ -187,8 +189,11 @@ fun TeleDriveApp(
                     driveMissing = viewModel.driveMissing
                 )
             }
-            if (sessionBroken) {
-                SessionBrokenDialog(onSignInAgain = viewModel::resetSession)
+            if (sessionBroken || sessionRevoked) {
+                SessionBrokenDialog(
+                    revoked = sessionRevoked && !sessionBroken,
+                    onSignInAgain = viewModel::resetSession
+                )
             }
             if (damagedUploadNames.isNotEmpty() && !state.loading && !state.locked) {
                 DamagedUploadsDialog(
@@ -288,7 +293,10 @@ private fun MainScaffold(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+            NavigationRail(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.enterFromSideOnly()
+            ) {
                 TopLevelDestination.entries.forEach { destination ->
                     val selected =
                         currentDestination.belongsTo(destination, useRail)

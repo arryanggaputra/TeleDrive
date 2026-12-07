@@ -151,6 +151,8 @@
     <string name="session_broken_action">Sign in again</string>
     <string name="session_broken_message">This device can no longer read its saved Telegram session. It usually happens after restoring a backup onto another device or changing the screen lock. Your files are safe in the channel. Sign in again to reach them.</string>
     <string name="session_broken_title">Session unreadable</string>
+    <string name="session_revoked_message">Telegram ended this session, for example from Devices in another Telegram app. Your files are safe in the channel. Sign in again to reach them.</string>
+    <string name="session_revoked_title">Signed out of Telegram</string>
 
     <!-- Onboarding flow -->
     <string name="onboarding_action_continue">Continue</string>
@@ -495,6 +497,9 @@
     <string name="player_volume">Volume</string>
     <string name="player_track_unsupported">Not supported on this device</string>
     <string name="player_codec_unsupported">This device cannot decode this video. Download it and play it in another app.</string>
+    <string name="preview_play_in_another_app">Play in another app</string>
+    <string name="preview_no_player_app">No app on this device can play this</string>
+    <string name="preview_stream_failed">Couldn\'t start the stream</string>
     <string name="player_exit_full_screen">Exit full screen</string>
     <string name="player_fewer_controls">Fewer controls</string>
     <string name="player_full_screen">Full screen</string>
@@ -673,6 +678,7 @@
     <string name="settings_free_up_none">No backed-up files are taking local space</string>
     <string name="settings_clear_thumbnails_action">Clear thumbnails</string>
     <string name="settings_clear_thumbnails_title">Clear thumbnails?</string>
+    <string name="settings_free_up_space_started">Freeing up space in the background</string>
     <string name="settings_free_up_space_title">Free up %1$s?</string>
     <string name="settings_delete_after_upload">Delete local copy after backup</string>
     <string name="settings_delete_after_upload_summary">Removes the file from this device once it is stored in the channel and its hash still matches. Files available offline are never removed.</string>
@@ -990,4 +996,13 @@
         <item>Bahasa Indonesia</item>
         <item>Italiano</item>
     </string-array>
+    <string name="settings_back_new_files_instantly">Back up new files instantly</string>
+    <string name="settings_uploads_new_files_soon">Uploads new and changed files as soon as they appear</string>
+    <string name="settings_start_with_computer">Start with computer</string>
+    <string name="settings_start_with_computer_summary">Opens in the tray so backups keep running</string>
+    <string name="channels_change_picture">Change picture</string>
+    <string name="channels_choose_from_device">Choose from device</string>
+    <string name="channels_remove_picture">Remove picture</string>
+    <string name="channels_updating_picture">Updating picture…</string>
+    <string name="error_image_unreadable">Couldn\'t read that image</string>
 </resources>

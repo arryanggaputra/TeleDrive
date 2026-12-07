@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.drdisagree.teledrive.core.common.AppResult
 import com.drdisagree.teledrive.core.common.currentTimeMillis
 import com.drdisagree.teledrive.core.files.DeleteConsentRequest
+import com.drdisagree.teledrive.core.files.SpaceCleanupScheduler
 import com.drdisagree.teledrive.core.logging.DebugLogRecorder
 import com.drdisagree.teledrive.core.permissions.PermissionChecker
 import com.drdisagree.teledrive.core.security.AppLockManager
@@ -42,6 +43,7 @@ import com.drdisagree.teledrive.resources.message_wrong_passphrase
 import com.drdisagree.teledrive.resources.rebuild_locked_files
 import com.drdisagree.teledrive.resources.settings_debug_log_empty
 import com.drdisagree.teledrive.resources.settings_free_up_none
+import com.drdisagree.teledrive.resources.settings_free_up_space_started
 import com.drdisagree.teledrive.resources.settings_nothing_to_remove
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
@@ -77,7 +79,8 @@ class SettingsViewModel(
     private val transferScheduler: TransferScheduler,
     val permissionChecker: PermissionChecker,
     private val updateChecker: UpdateChecker,
-    private val debugLogRecorder: DebugLogRecorder
+    private val debugLogRecorder: DebugLogRecorder,
+    private val spaceCleanupScheduler: SpaceCleanupScheduler
 ) : ViewModel() {
 
     private val user = MutableStateFlow<TelegramUser?>(null)
@@ -165,14 +168,21 @@ class SettingsViewModel(
         )
     }
 
-    val backupFolders: StateFlow<Set<String>> = settingsRepository.preferences
+    private val activeDrive = settingsRepository.preferences
         .map { it.storageChatId }
         .distinctUntilChanged()
         .flatMapLatest { chatId ->
             channelRepository.observeChannels().map { channels ->
-                channels.firstOrNull { it.chatId == chatId }?.backupFolders.orEmpty()
+                channels.firstOrNull { it.chatId == chatId }
             }
         }
+
+    val backupFolders: StateFlow<Set<String>> = activeDrive
+        .map { it?.backupFolders.orEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    val pausedBackupFolders: StateFlow<Set<String>> = activeDrive
+        .map { it?.pausedBackupFolders.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     fun addBackupFolder(path: String) {
@@ -181,6 +191,16 @@ class SettingsViewModel(
 
     fun removeBackupFolder(path: String) {
         editBackupFolders { it - path }
+    }
+
+    fun setBackupFolderPaused(path: String, paused: Boolean) {
+        viewModelScope.launch {
+            val chatId = settingsRepository.preferences.first().storageChatId ?: return@launch
+            channelRepository.setBackupFolderPaused(chatId, path, paused)
+            backupRepository.syncActiveSessionWithSelection()
+            rescheduleWork()
+            if (!paused) scanForNewBackupWork()
+        }
     }
 
     private fun editBackupFolders(transform: (Set<String>) -> Set<String>) {
@@ -285,6 +305,11 @@ class SettingsViewModel(
     }
 
     fun freeUpSpace() {
+        if (!fileRepository.needsLocalCopyConsent()) {
+            spaceCleanupScheduler.freeUpSpace()
+            _messages.tryEmit(UiText.Resource(Res.string.settings_free_up_space_started))
+            return
+        }
         viewModelScope.launch {
             when (val result = fileRepository.freeUpSpace()) {
                 is AppResult.Success -> {

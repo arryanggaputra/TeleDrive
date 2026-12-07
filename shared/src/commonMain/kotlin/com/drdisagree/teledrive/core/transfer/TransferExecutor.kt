@@ -2,6 +2,7 @@ package com.drdisagree.teledrive.core.transfer
 
 import com.drdisagree.teledrive.core.common.currentTimeMillis
 import com.drdisagree.teledrive.core.common.randomUuidString
+import com.drdisagree.teledrive.core.common.SafeLog
 import com.drdisagree.teledrive.core.crypto.CryptoKeys
 import com.drdisagree.teledrive.core.crypto.KeyUnavailableException
 import com.drdisagree.teledrive.core.crypto.StreamCrypto
@@ -39,6 +40,7 @@ import com.drdisagree.teledrive.domain.model.TransferType
 import com.drdisagree.teledrive.domain.repository.SettingsRepository
 import kotlin.time.Duration.Companion.milliseconds
 import com.drdisagree.teledrive.core.dispatchers.ioDispatcher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -108,6 +110,11 @@ class TransferExecutor(
         }
     } catch (_: KeyUnavailableException) {
         TransferOutcome.Failed(messages.keyMissing)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        SafeLog.w(TAG, "Transfer ${transfer.id} failed unexpectedly", e)
+        TransferOutcome.Failed(messages.unexpected)
     }
 
     private suspend fun executeUpload(transfer: TransferEntity): TransferOutcome {
@@ -689,6 +696,7 @@ class TransferExecutor(
         (storagePaths.cacheDir / "staging").apply { mkdirs() }
 
     companion object {
+        private const val TAG = "TransferExecutor"
         private const val EAGER_HASH_LIMIT = 512L * 1024 * 1024
         private const val SPACE_MARGIN_BYTES = 256L * 1024 * 1024
         private const val STALL_TIMEOUT_MS = 180_000L

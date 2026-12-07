@@ -151,6 +151,8 @@
     <string name="session_broken_action">Entrar novamente</string>
     <string name="session_broken_message">Este dispositivo não consegue mais ler a sessão salva do Telegram. Isso geralmente ocorre após restaurar um backup em outro dispositivo ou alterar o bloqueio de tela. Seus arquivos permanecem seguros no canal. Entre novamente para acessá-los.</string>
     <string name="session_broken_title">Sessão ilegível</string>
+    <string name="session_revoked_message">O Telegram encerrou esta sessão, por exemplo em Dispositivos em outro app do Telegram. Seus arquivos estão seguros no canal. Entre novamente para acessá-los.</string>
+    <string name="session_revoked_title">Sessão do Telegram encerrada</string>
 
     <!-- Onboarding flow -->
     <string name="onboarding_action_continue">Continuar</string>
@@ -495,6 +497,9 @@
     <string name="player_volume">Volume</string>
     <string name="player_track_unsupported">Não suportado neste dispositivo</string>
     <string name="player_codec_unsupported">Este dispositivo não consegue decodificar este vídeo. Baixe-o e reproduza-o em outro app.</string>
+    <string name="preview_play_in_another_app">Reproduzir em outro app</string>
+    <string name="preview_no_player_app">Nenhum app neste dispositivo consegue reproduzir isto</string>
+    <string name="preview_stream_failed">Não foi possível iniciar a transmissão</string>
     <string name="player_exit_full_screen">Sair da tela cheia</string>
     <string name="player_fewer_controls">Menos controles</string>
     <string name="player_full_screen">Tela cheia</string>
@@ -673,6 +678,7 @@
     <string name="settings_free_up_none">Nenhum arquivo com backup está ocupando espaço local</string>
     <string name="settings_clear_thumbnails_action">Limpar miniaturas</string>
     <string name="settings_clear_thumbnails_title">Limpar miniaturas?</string>
+    <string name="settings_free_up_space_started">Liberando espaço em segundo plano</string>
     <string name="settings_free_up_space_title">Liberar %1$s?</string>
     <string name="settings_delete_after_upload">Excluir cópia local após o backup</string>
     <string name="settings_delete_after_upload_summary">Remove o arquivo deste dispositivo assim que ele estiver armazenado no canal e o hash ainda corresponder. Arquivos disponíveis off-line nunca são removidos.</string>
@@ -987,4 +993,13 @@
         <item>Bahasa Indonesia</item>
         <item>Italiano</item>
     </string-array>
+    <string name="settings_back_new_files_instantly">Fazer backup de novos arquivos na hora</string>
+    <string name="settings_uploads_new_files_soon">Envia arquivos novos e alterados assim que aparecem</string>
+    <string name="settings_start_with_computer">Iniciar com o computador</string>
+    <string name="settings_start_with_computer_summary">Abre na bandeja para o backup continuar</string>
+    <string name="channels_change_picture">Alterar imagem</string>
+    <string name="channels_choose_from_device">Escolher do dispositivo</string>
+    <string name="channels_remove_picture">Remover imagem</string>
+    <string name="channels_updating_picture">Atualizando imagem…</string>
+    <string name="error_image_unreadable">Não foi possível ler essa imagem</string>
 </resources>

@@ -28,6 +28,7 @@
     <string name="transfer_error_no_remote_copy">File tidak memiliki salinan remote</string>
     <string name="transfer_error_save_failed">Gagal menyimpan unduhan</string>
     <string name="transfer_error_verify_failed">File yang diunduh tidak cocok dengan aslinya. Coba unduh lagi.</string>
+    <string name="transfer_error_unexpected">Transfer berhenti karena kesalahan tak terduga. Coba lagi.</string>
     <string name="transfer_error_destination_full">Tidak ada cukup ruang kosong di lokasi penyimpanan unduhan. Membutuhkan %1$s.</string>
     <string name="transfer_error_cache_full">Tidak ada cukup ruang kosong untuk file sementara TeleDrive. Membutuhkan %1$s.</string>
     <string name="transfer_error_upload_ended">Proses unggah berhenti secara tak terduga</string>
@@ -50,6 +51,8 @@
     <string name="notification_downloading_one">Mengunduh satu file</string>
     <string name="notification_publish_progress">%1$d dari %2$d file diperbarui</string>
     <string name="notification_publish_waiting">Dijeda oleh batas Telegram · berlanjut dalam %1$s</string>
+    <string name="notification_free_up_space_title">Mengosongkan ruang</string>
+    <string name="notification_free_up_space_running">Menghapus salinan lokal file yang sudah dicadangkan</string>
     <string name="notification_publish_title">Menyimpan perubahan ke Telegram</string>
     <string name="notification_transfer_and_more">%1$s dan %2$d lainnya</string>
     <string name="notification_transferring_many">Mentransfer %1$d dari %2$d file</string>
@@ -59,6 +62,10 @@
     <string name="notification_update_title">Pembaruan tersedia</string>
     <string name="notification_upload_failed">Unggahan gagal</string>
     <string name="notification_upload_damaged">Unggahan rusak</string>
+    <string name="notification_streaming_title">Streaming %1$s</string>
+    <string name="notification_streaming_stop">Hentikan</string>
+    <string name="notification_channel_streaming">Streaming</string>
+    <string name="notification_channel_streaming_desc">Muncul saat video diputar di aplikasi lain</string>
     <string name="notification_uploading_many">Mengunggah %1$d dari %2$d file</string>
     <string name="notification_uploading_one">Mengunggah satu file</string>
 </resources>

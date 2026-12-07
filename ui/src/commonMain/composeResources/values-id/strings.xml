@@ -140,6 +140,8 @@
     <string name="session_broken_action">Masuk kembali</string>
     <string name="session_broken_message">Perangkat ini tidak dapat lagi membaca sesi Telegram yang disimpan. Ini biasanya terjadi setelah memulihkan cadangan ke perangkat lain atau mengubah kunci layar. File Anda aman di channel. Masuk kembali untuk mengaksesnya.</string>
     <string name="session_broken_title">Sesi tidak terbaca</string>
+    <string name="session_revoked_message">Telegram mengakhiri sesi ini, misalnya dari Perangkat di aplikasi Telegram lain. File Anda tetap aman di channel. Masuk lagi untuk mengaksesnya.</string>
+    <string name="session_revoked_title">Keluar dari Telegram</string>
 
     <!-- Onboarding flow -->
     <string name="onboarding_action_continue">Lanjutkan</string>
@@ -484,6 +486,9 @@
     <string name="player_volume">Volume</string>
     <string name="player_track_unsupported">Tidak didukung pada perangkat ini</string>
     <string name="player_codec_unsupported">Perangkat ini tidak dapat memecahkan kode video ini. Unduh dan putar di aplikasi lain.</string>
+    <string name="preview_play_in_another_app">Putar di aplikasi lain</string>
+    <string name="preview_no_player_app">Tidak ada aplikasi di perangkat ini yang bisa memutarnya</string>
+    <string name="preview_stream_failed">Tidak dapat memulai streaming</string>
     <string name="player_exit_full_screen">Keluar dari layar penuh</string>
     <string name="player_fewer_controls">Sedikit kontrol</string>
     <string name="player_full_screen">Layar penuh</string>
@@ -668,6 +673,7 @@
     <string name="settings_free_up_none">Tidak ada file cadangan yang menghabiskan ruang lokal</string>
     <string name="settings_clear_thumbnails_action">Hapus Thumbnail</string>
     <string name="settings_clear_thumbnails_title">Hapus thumbnail?</string>
+    <string name="settings_free_up_space_started">Mengosongkan ruang di latar belakang</string>
     <string name="settings_free_up_space_title">Kosongkan %1$s?</string>
     <string name="settings_delete_after_upload">Hapus salinan lokal setelah dicadangkan</string>
     <string name="settings_delete_after_upload_summary">Hapus file dari perangkat setelah tersimpan di channel dan jika hash-nya masih cocok. File yang dijadikan offline tidak akan pernah dihapus.</string>
@@ -985,4 +991,13 @@
         <item>Bahasa Indonesia</item>
         <item>Italiano</item>
     </string-array>
+    <string name="settings_back_new_files_instantly">Cadangkan file baru seketika</string>
+    <string name="settings_uploads_new_files_soon">Mengunggah file baru dan yang berubah segera setelah muncul</string>
+    <string name="settings_start_with_computer">Mulai bersama komputer</string>
+    <string name="settings_start_with_computer_summary">Terbuka di tray agar pencadangan terus berjalan</string>
+    <string name="channels_change_picture">Ubah gambar</string>
+    <string name="channels_choose_from_device">Pilih dari perangkat</string>
+    <string name="channels_remove_picture">Hapus gambar</string>
+    <string name="channels_updating_picture">Memperbarui gambar…</string>
+    <string name="error_image_unreadable">Tidak dapat membaca gambar itu</string>
 </resources>

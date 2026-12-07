@@ -10,6 +10,7 @@ import com.drdisagree.teledrive.presentation.platform.DeviceOwnerGate
 import com.drdisagree.teledrive.presentation.platform.FilePicker
 import com.drdisagree.teledrive.presentation.platform.FileSharer
 import com.drdisagree.teledrive.presentation.platform.FolderPicker
+import com.drdisagree.teledrive.presentation.platform.ImagePicker
 import com.drdisagree.teledrive.presentation.platform.LocalAppIcon
 import com.drdisagree.teledrive.presentation.platform.LocalAppVersion
 import com.drdisagree.teledrive.presentation.platform.LocalDeleteConsentLauncher
@@ -18,6 +19,7 @@ import com.drdisagree.teledrive.presentation.platform.LocalDownloadLocationConfi
 import com.drdisagree.teledrive.presentation.platform.LocalFilePicker
 import com.drdisagree.teledrive.presentation.platform.LocalFileSharer
 import com.drdisagree.teledrive.presentation.platform.LocalFolderPicker
+import com.drdisagree.teledrive.presentation.platform.LocalImagePicker
 import com.drdisagree.teledrive.presentation.platform.LocalMultiFilePicker
 import com.drdisagree.teledrive.presentation.platform.LocalPermissionRequester
 import com.drdisagree.teledrive.presentation.platform.LocalPlatformBackupSources
@@ -86,6 +88,13 @@ fun ProvideIosPlatformActions(appVersion: String, content: @Composable () -> Uni
             }
         }
     }
+    val imagePicker = remember {
+        ImagePicker { onPicked ->
+            IosPickers.pickImage { path ->
+                onPicked(path?.let(PickResult::Picked) ?: PickResult.Canceled)
+            }
+        }
+    }
     val multiFilePicker = remember(photosLabel, filesLabel, cancelLabel) {
         MultiFilePicker { onPicked ->
             IosPickers.pickUploadSource(photosLabel, filesLabel, cancelLabel, onPicked)
@@ -144,6 +153,7 @@ fun ProvideIosPlatformActions(appVersion: String, content: @Composable () -> Uni
         LocalTelegramLinkOpener provides telegramLinkOpener,
         LocalFolderPicker provides folderPicker,
         LocalFilePicker provides filePicker,
+        LocalImagePicker provides imagePicker,
         LocalMultiFilePicker provides multiFilePicker,
         LocalFileSharer provides fileSharer,
         LocalDeleteConsentLauncher provides deleteConsentLauncher,

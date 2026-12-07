@@ -7,6 +7,7 @@ import com.drdisagree.teledrive.core.common.currentTimeMillis
 import com.drdisagree.teledrive.core.common.randomUuidString
 import com.drdisagree.teledrive.core.dispatchers.DispatcherProvider
 import com.drdisagree.teledrive.core.files.AppStoragePaths
+import com.drdisagree.teledrive.core.files.DriveFolderMapper
 import com.drdisagree.teledrive.core.files.Hashing
 import com.drdisagree.teledrive.core.files.MimeTypes
 import com.drdisagree.teledrive.core.io.*
@@ -80,7 +81,7 @@ class BackupRepositoryImpl(
         val prefs = settingsRepository.preferences.first()
         val activeChatId = prefs.storageChatId
         val folders = if (activeChatId != null) {
-            channelRepository.backupFolders(activeChatId)
+            channelRepository.activeBackupFolders(activeChatId)
         } else {
             emptySet()
         }
@@ -270,20 +271,11 @@ class BackupRepositoryImpl(
         }
     }
 
-    private fun relativeToStorageRoot(absolutePath: String): String {
-        val normalized = absolutePath.trimEnd('/')
-        val primary = storagePaths.externalStorageRoot?.absolutePath?.trimEnd('/')
-        if (primary != null) {
-            if (normalized == primary) return ""
-            if (normalized.startsWith("$primary/")) return normalized.removePrefix("$primary/")
-        }
-        if (normalized.startsWith(VOLUME_MOUNT_ROOT)) {
-            val rest = normalized.removePrefix(VOLUME_MOUNT_ROOT)
-            val separator = rest.indexOf('/')
-            return if (separator >= 0) rest.substring(separator + 1) else ""
-        }
-        return normalized.trimStart('/')
-    }
+    private fun relativeToStorageRoot(absolutePath: String): String =
+        DriveFolderMapper.relativeFolder(
+            absolutePath,
+            storagePaths.externalStorageRoot?.absolutePath
+        )
 
     /**
      * Refreshes size, timestamp and hash first, or the backup record is stale and every later scan
@@ -375,7 +367,7 @@ class BackupRepositoryImpl(
     override suspend fun syncActiveSessionWithSelection() {
         val session = backupDao.activeSession() ?: return
         val folders = settingsRepository.preferences.first().storageChatId
-            ?.let { channelRepository.backupFolders(it) }
+            ?.let { channelRepository.activeBackupFolders(it) }
             .orEmpty()
         var dropped = 0
         for (transfer in transferDao.bySession(session.id)) {
@@ -397,10 +389,8 @@ class BackupRepositoryImpl(
         transfer.fileId?.let { fileDao.setBackupStateIfLocalOnly(it, BackupState.NONE) }
     }
 
-    private fun isInsideFolder(path: String, folder: String): Boolean {
-        val root = folder.trimEnd('/')
-        return path == root || path.startsWith("$root/")
-    }
+    private fun isInsideFolder(path: String, folder: String): Boolean =
+        DriveFolderMapper.isInside(path, folder)
 
     override suspend fun refreshActiveSession() {
         backupDao.activeSession()?.let { backupSessionTracker.refresh(it.id) }
@@ -428,6 +418,5 @@ class BackupRepositoryImpl(
     companion object {
         private const val TAG = "BackupRepository"
         private const val ENQUEUE_BATCH = 500
-        private const val VOLUME_MOUNT_ROOT = "/storage/"
     }
 }

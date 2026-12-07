@@ -28,6 +28,7 @@
     <string name="transfer_error_no_remote_copy">File has no remote copy</string>
     <string name="transfer_error_save_failed">Could not save the download</string>
     <string name="transfer_error_verify_failed">The downloaded file doesn\'t match the original. Try downloading it again.</string>
+    <string name="transfer_error_unexpected">The transfer stopped because of an unexpected error. Try again.</string>
     <string name="transfer_error_destination_full">Not enough free space where downloads are saved. Needs %1$s.</string>
     <string name="transfer_error_cache_full">Not enough free space for TeleDrive\'s temporary files. Needs %1$s.</string>
     <string name="transfer_error_upload_ended">Upload ended unexpectedly</string>
@@ -50,6 +51,8 @@
     <string name="notification_downloading_one">Downloading a file</string>
     <string name="notification_publish_progress">%1$d of %2$d files updated</string>
     <string name="notification_publish_waiting">Paused by Telegram\'s limit · continuing in %1$s</string>
+    <string name="notification_free_up_space_title">Freeing up space</string>
+    <string name="notification_free_up_space_running">Removing local copies of backed-up files</string>
     <string name="notification_publish_title">Saving changes to Telegram</string>
     <string name="notification_transfer_and_more">%1$s and %2$d more</string>
     <string name="notification_transferring_many">Transferring %1$d of %2$d files</string>
@@ -59,6 +62,10 @@
     <string name="notification_update_title">Update available</string>
     <string name="notification_upload_failed">Upload failed</string>
     <string name="notification_upload_damaged">Upload damaged</string>
+    <string name="notification_streaming_title">Streaming %1$s</string>
+    <string name="notification_streaming_stop">Stop</string>
+    <string name="notification_channel_streaming">Streaming</string>
+    <string name="notification_channel_streaming_desc">Shows while a video plays in another app</string>
     <string name="notification_uploading_many">Uploading %1$d of %2$d files</string>
     <string name="notification_uploading_one">Uploading a file</string>
 </resources>

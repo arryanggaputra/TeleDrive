@@ -11,6 +11,7 @@ import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
 import platform.PhotosUI.PHPickerConfiguration
 import platform.PhotosUI.PHPickerConfigurationAssetRepresentationModeCurrent
+import platform.PhotosUI.PHPickerFilter
 import platform.PhotosUI.PHPickerResult
 import platform.PhotosUI.PHPickerViewController
 import platform.PhotosUI.PHPickerViewControllerDelegateProtocol
@@ -65,9 +66,16 @@ internal object IosPickers {
         IosPresenter.present(picker)
     }
 
-    fun pickMedia(onPicked: (List<String>) -> Unit) {
+    fun pickMedia(onPicked: (List<String>) -> Unit) = presentMediaPicker(imagesOnly = false, onPicked)
+
+    /** One still image from the photo library, for a drive picture. */
+    fun pickImage(onPicked: (String?) -> Unit) =
+        presentMediaPicker(imagesOnly = true) { paths -> onPicked(paths.firstOrNull()) }
+
+    private fun presentMediaPicker(imagesOnly: Boolean, onPicked: (List<String>) -> Unit) {
         val configuration = PHPickerConfiguration().apply {
-            selectionLimit = 0
+            selectionLimit = if (imagesOnly) 1 else 0
+            if (imagesOnly) filter = PHPickerFilter.imagesFilter
             preferredAssetRepresentationMode = PHPickerConfigurationAssetRepresentationModeCurrent
         }
         val picker = PHPickerViewController(configuration = configuration)

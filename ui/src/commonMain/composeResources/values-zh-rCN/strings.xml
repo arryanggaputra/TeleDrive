@@ -137,6 +137,8 @@
     <string name="session_broken_action">重新登录</string>
     <string name="session_broken_message">此设备已无法读取保存的 Telegram 会话。通常在把备份恢复到其他设备或更改了屏幕锁之后会出现这种情况。你的文件在频道中是安全的，重新登录即可访问。</string>
     <string name="session_broken_title">会话无法读取</string>
+    <string name="session_revoked_message">Telegram 已结束此会话，例如在其他 Telegram 应用的“设备”中结束。你的文件仍安全保存在频道中。重新登录即可访问。</string>
+    <string name="session_revoked_title">已退出 Telegram</string>
 
     <!-- Onboarding flow -->
     <string name="onboarding_action_continue">继续</string>
@@ -481,6 +483,9 @@
     <string name="player_volume">音量</string>
     <string name="player_track_unsupported">此设备不支持</string>
     <string name="player_codec_unsupported">此设备无法解码该视频，请下载后用其他应用播放。</string>
+    <string name="preview_play_in_another_app">在其他应用中播放</string>
+    <string name="preview_no_player_app">此设备上没有可播放此文件的应用</string>
+    <string name="preview_stream_failed">无法开始串流</string>
     <string name="player_exit_full_screen">退出全屏</string>
     <string name="player_fewer_controls">收起控制栏</string>
     <string name="player_full_screen">全屏</string>
@@ -659,6 +664,7 @@
     <string name="settings_free_up_none">没有已备份的文件占用本机空间</string>
     <string name="settings_clear_thumbnails_action">清除缩略图</string>
     <string name="settings_clear_thumbnails_title">清除缩略图？</string>
+    <string name="settings_free_up_space_started">正在后台释放空间</string>
     <string name="settings_free_up_space_title">释放 %1$s？</string>
     <string name="settings_delete_after_upload">备份后删除本地副本</string>
     <string name="settings_delete_after_upload_summary">文件存入频道且哈希仍匹配后，将从本设备移除。离线可用的文件不会被移除。</string>
@@ -973,4 +979,13 @@
         <item>Bahasa Indonesia</item>
         <item>Italiano</item>
     </string-array>
+    <string name="settings_back_new_files_instantly">立即备份新文件</string>
+    <string name="settings_uploads_new_files_soon">新文件或改动的文件出现后立即上传</string>
+    <string name="settings_start_with_computer">开机时启动</string>
+    <string name="settings_start_with_computer_summary">在托盘中启动，备份持续运行</string>
+    <string name="channels_change_picture">更换图片</string>
+    <string name="channels_choose_from_device">从设备中选择</string>
+    <string name="channels_remove_picture">移除图片</string>
+    <string name="channels_updating_picture">正在更新图片…</string>
+    <string name="error_image_unreadable">无法读取该图片</string>
 </resources>

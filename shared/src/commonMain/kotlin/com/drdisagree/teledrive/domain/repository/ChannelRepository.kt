@@ -24,9 +24,17 @@ interface ChannelRepository {
 
     suspend fun rename(chatId: Long, label: String): AppResult<Unit>
 
+    suspend fun setPhoto(chatId: Long, imagePath: String?): AppResult<Unit>
+
+    suspend fun setGeneratedPhoto(chatId: Long, pixels: IntArray, size: Int): AppResult<Unit>
+
     suspend fun deleteRemotely(chatId: Long): AppResult<Unit>
 
     suspend fun backupFolders(chatId: Long): Set<String>
 
     suspend fun setBackupFolders(chatId: Long, folders: Set<String>)
+
+    suspend fun activeBackupFolders(chatId: Long): Set<String>
+
+    suspend fun setBackupFolderPaused(chatId: Long, folder: String, paused: Boolean)
 }

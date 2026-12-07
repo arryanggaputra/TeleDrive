@@ -12,4 +12,5 @@ internal class FakeStoragePaths : AppStoragePaths by unused() {
         it.mkdirs()
     }
     override val cacheDir: Path = (File(root, "cache").also { it.mkdirs() }).toOkioPath()
+    override val filesDir: Path = (File(root, "files").also { it.mkdirs() }).toOkioPath()
 }

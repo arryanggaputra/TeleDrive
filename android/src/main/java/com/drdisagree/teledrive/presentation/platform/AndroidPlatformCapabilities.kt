@@ -1,14 +1,18 @@
 package com.drdisagree.teledrive.presentation.platform
 
+import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 
-class AndroidPlatformCapabilities : PlatformCapabilities {
+class AndroidPlatformCapabilities(context: Context) : PlatformCapabilities {
 
     override val supportsAutoBackup: Boolean = true
 
-    override val requiresPermissions: Boolean = true
+    override val supportsBackupConditions: Boolean = true
 
-    override val supportsPullToRefresh: Boolean = true
+    override val supportsStartWithComputer: Boolean = false
+
+    override val requiresPermissions: Boolean = true
 
     override val supportsAppLock: Boolean = true
 
@@ -20,4 +24,9 @@ class AndroidPlatformCapabilities : PlatformCapabilities {
     override val usesPointerSelection: Boolean = false
 
     override val compactTopBar: Boolean = false
+
+    override val usesRemoteControl: Boolean =
+        context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+
+    override val supportsPullToRefresh: Boolean = !usesRemoteControl
 }

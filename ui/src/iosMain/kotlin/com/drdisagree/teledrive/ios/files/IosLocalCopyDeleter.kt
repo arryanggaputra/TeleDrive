@@ -18,4 +18,6 @@ class IosLocalCopyDeleter : LocalCopyDeleter {
     }
 
     override fun isGone(path: String): Boolean = !pathOf(path).exists()
+
+    override fun needsUserConsent(): Boolean = false
 }

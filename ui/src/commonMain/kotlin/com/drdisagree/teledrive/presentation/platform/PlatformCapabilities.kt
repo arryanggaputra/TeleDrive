@@ -6,6 +6,10 @@ interface PlatformCapabilities {
 
     val supportsAutoBackup: Boolean
 
+    val supportsBackupConditions: Boolean
+
+    val supportsStartWithComputer: Boolean
+
     val requiresPermissions: Boolean
 
     val supportsPullToRefresh: Boolean
@@ -20,6 +24,8 @@ interface PlatformCapabilities {
 
     /** iOS: Material3's large flexible app bar reads too tall against iOS conventions. */
     val compactTopBar: Boolean
+
+    val usesRemoteControl: Boolean
 }
 
 val LocalPlatformCapabilities = staticCompositionLocalOf<PlatformCapabilities> {

@@ -13,11 +13,9 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import com.drdisagree.teledrive.domain.model.BackupState
-import com.drdisagree.teledrive.domain.model.DriveFile
-import com.drdisagree.teledrive.presentation.common.Formatters
 import com.drdisagree.teledrive.resources.Res
 import com.drdisagree.teledrive.resources.info_added
 import com.drdisagree.teledrive.resources.info_backup
@@ -39,7 +37,9 @@ import com.drdisagree.teledrive.resources.info_sha256
 import com.drdisagree.teledrive.resources.info_size
 import com.drdisagree.teledrive.resources.info_type
 import com.drdisagree.teledrive.resources.info_yes
-import org.jetbrains.compose.resources.stringResource
+import com.drdisagree.teledrive.domain.model.BackupState
+import com.drdisagree.teledrive.domain.model.DriveFile
+import com.drdisagree.teledrive.presentation.common.Formatters
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,74 +48,76 @@ fun FileInfoSheet(
     onDismiss: () -> Unit
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 8.dp)
-        ) {
-            Text(
-                text = file.name,
-                style = MaterialTheme.typography.titleLarge
-            )
-            Spacer(Modifier.height(16.dp))
-
-            InfoRow(stringResource(Res.string.info_size), Formatters.bytes(file.sizeBytes))
-            InfoRow(stringResource(Res.string.info_type), file.mimeType)
-            file.extension.takeIf { it.isNotEmpty() }?.let {
-                InfoRow(stringResource(Res.string.info_extension), it.uppercase())
-            }
-            if (file.width != null && file.height != null) {
-                InfoRow(stringResource(Res.string.info_resolution), "${file.width} × ${file.height}")
-            }
-            file.durationMs?.let {
-                InfoRow(
-                    stringResource(Res.string.info_duration),
-                    Formatters.duration(it)
+        FocusRingHost {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    text = file.name,
+                    style = MaterialTheme.typography.titleLarge
                 )
-            }
+                Spacer(Modifier.height(16.dp))
 
-            HorizontalDivider(Modifier.padding(vertical = 12.dp))
-
-            InfoRow(stringResource(Res.string.info_created), Formatters.dateTime(file.createdAt))
-            InfoRow(stringResource(Res.string.info_modified), Formatters.dateTime(file.modifiedAt))
-            InfoRow(stringResource(Res.string.info_added), Formatters.dateTime(file.addedAt))
-
-            HorizontalDivider(Modifier.padding(vertical = 12.dp))
-
-            InfoRow(
-                stringResource(Res.string.info_backup),
-                when (file.backupState) {
-                    BackupState.BACKED_UP -> stringResource(Res.string.info_backup_done)
-                    BackupState.UPLOADING -> stringResource(Res.string.info_backup_uploading)
-                    BackupState.QUEUED -> stringResource(Res.string.info_backup_queued)
-                    BackupState.FAILED -> stringResource(Res.string.info_backup_failed)
-                    BackupState.NONE -> stringResource(Res.string.info_backup_none)
+                InfoRow(stringResource(Res.string.info_size), Formatters.bytes(file.sizeBytes))
+                InfoRow(stringResource(Res.string.info_type), file.mimeType)
+                file.extension.takeIf { it.isNotEmpty() }?.let {
+                    InfoRow(stringResource(Res.string.info_extension), it.uppercase())
                 }
-            )
-            InfoRow(
-                stringResource(Res.string.info_local_copy),
-                stringResource(if (file.hasLocalCopy) Res.string.info_yes else Res.string.info_no)
-            )
-            InfoRow(
-                stringResource(Res.string.info_encrypted),
-                stringResource(if (file.isEncrypted) Res.string.info_yes else Res.string.info_no)
-            )
-            file.localPath?.let {
-                InfoRow(
-                    stringResource(Res.string.info_path),
-                    it,
-                    monospace = true
-                )
-            }
-            file.contentHash?.let {
-                InfoRow(
-                    stringResource(Res.string.info_sha256),
-                    it,
-                    monospace = true
-                )
-            }
+                if (file.width != null && file.height != null) {
+                    InfoRow(stringResource(Res.string.info_resolution), "${file.width} × ${file.height}")
+                }
+                file.durationMs?.let {
+                    InfoRow(
+                        stringResource(Res.string.info_duration),
+                        Formatters.duration(it)
+                    )
+                }
 
-            Spacer(Modifier.height(24.dp))
+                HorizontalDivider(Modifier.padding(vertical = 12.dp))
+
+                InfoRow(stringResource(Res.string.info_created), Formatters.dateTime(file.createdAt))
+                InfoRow(stringResource(Res.string.info_modified), Formatters.dateTime(file.modifiedAt))
+                InfoRow(stringResource(Res.string.info_added), Formatters.dateTime(file.addedAt))
+
+                HorizontalDivider(Modifier.padding(vertical = 12.dp))
+
+                InfoRow(
+                    stringResource(Res.string.info_backup),
+                    when (file.backupState) {
+                        BackupState.BACKED_UP -> stringResource(Res.string.info_backup_done)
+                        BackupState.UPLOADING -> stringResource(Res.string.info_backup_uploading)
+                        BackupState.QUEUED -> stringResource(Res.string.info_backup_queued)
+                        BackupState.FAILED -> stringResource(Res.string.info_backup_failed)
+                        BackupState.NONE -> stringResource(Res.string.info_backup_none)
+                    }
+                )
+                InfoRow(
+                    stringResource(Res.string.info_local_copy),
+                    stringResource(if (file.hasLocalCopy) Res.string.info_yes else Res.string.info_no)
+                )
+                InfoRow(
+                    stringResource(Res.string.info_encrypted),
+                    stringResource(if (file.isEncrypted) Res.string.info_yes else Res.string.info_no)
+                )
+                file.localPath?.let {
+                    InfoRow(
+                        stringResource(Res.string.info_path),
+                        it,
+                        monospace = true
+                    )
+                }
+                file.contentHash?.let {
+                    InfoRow(
+                        stringResource(Res.string.info_sha256),
+                        it,
+                        monospace = true
+                    )
+                }
+
+                Spacer(Modifier.height(24.dp))
+            }
         }
     }
 }

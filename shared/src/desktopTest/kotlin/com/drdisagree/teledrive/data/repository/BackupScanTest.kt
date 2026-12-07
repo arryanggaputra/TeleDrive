@@ -209,7 +209,7 @@ class BackupScanTest {
             ) = null
         },
         channelRepository = object : ChannelRepository by unused() {
-            override suspend fun backupFolders(chatId: Long) = setOf(media.absolutePath)
+            override suspend fun activeBackupFolders(chatId: Long) = setOf(media.absolutePath)
         },
         storagePaths = paths,
         dispatchers = object : DispatcherProvider {

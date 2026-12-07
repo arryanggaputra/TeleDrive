@@ -3,10 +3,13 @@ package com.drdisagree.teledrive.data.repository
 import com.drdisagree.teledrive.core.common.AppError
 import com.drdisagree.teledrive.core.common.AppResult
 import com.drdisagree.teledrive.core.common.SafeLog
+import com.drdisagree.teledrive.core.io.pathOf
+import com.drdisagree.teledrive.core.io.delete
 import com.drdisagree.teledrive.core.common.currentTimeMillis
 import com.drdisagree.teledrive.core.common.randomUuidString
 import com.drdisagree.teledrive.core.crypto.KeyBackupCodec
 import com.drdisagree.teledrive.core.files.MimeTypes
+import com.drdisagree.teledrive.core.files.NoteStore
 import com.drdisagree.teledrive.core.publish.PublishScheduler
 import com.drdisagree.teledrive.core.telegram.RemoteDocument
 import com.drdisagree.teledrive.core.telegram.TelegramClient
@@ -16,6 +19,7 @@ import com.drdisagree.teledrive.data.local.dao.FileDao
 import com.drdisagree.teledrive.data.local.dao.FilePartDao
 import com.drdisagree.teledrive.data.local.dao.FolderDao
 import com.drdisagree.teledrive.data.local.dao.PendingDeleteDao
+import com.drdisagree.teledrive.data.local.dao.TransferDao
 import com.drdisagree.teledrive.data.local.database.TeleDriveDatabase
 import com.drdisagree.teledrive.data.local.database.inImmediateTransaction
 import com.drdisagree.teledrive.data.local.entity.FileEntity
@@ -63,6 +67,8 @@ class SyncRepositoryImpl(
     private val indexSnapshot: IndexSnapshot,
     private val publishScheduler: PublishScheduler,
     private val settingsRepository: SettingsRepository,
+    private val noteStore: NoteStore,
+    private val transferDao: TransferDao,
     private val database: TeleDriveDatabase
 ) : SyncRepository {
 
@@ -292,9 +298,7 @@ class SyncRepositoryImpl(
         if (stale.isEmpty()) return 0
         database.inImmediateTransaction {
             val (orphaned, localOnly) = stale.partition { it.localPath == null }
-            if (orphaned.isNotEmpty()) {
-                fileDao.deleteByIds(orphaned.map { it.id })
-            }
+            orphaned.map { it.id }.chunked(SQL_BATCH).forEach { fileDao.deleteByIds(it) }
             localOnly.forEach { entity -> fileDao.detachRemote(entity.id) }
         }
         return stale.size
@@ -509,8 +513,12 @@ class SyncRepositoryImpl(
         val name = local?.name?.takeIf { choice.keepsLocal { it.name } }
             ?: manifest?.name ?: existing?.name
             ?: document.fileName.ifBlank { "file-${document.messageId}" }
-        val mime = manifest?.mimeType ?: document.mimeType.ifBlank {
-            MimeTypes.fromFileName(name)
+        val mime = MimeTypes.effective(manifest?.mimeType ?: document.mimeType, name)
+
+        val staleNote = existing?.localPath?.takeIf { path ->
+            !laterPart && manifest?.contentHash != null &&
+                    manifest.contentHash != existing.contentHash &&
+                    noteStore.holds(path) && !transferDao.hasPendingUpload(existing.id)
         }
 
         val now = currentTimeMillis()
@@ -528,7 +536,7 @@ class SyncRepositoryImpl(
             sizeBytes = manifest?.sizeBytes ?: document.sizeBytes,
             mimeType = mime,
             category = FileCategory.fromMimeType(mime),
-            localPath = existing?.localPath,
+            localPath = existing?.localPath?.takeIf { staleNote == null },
             contentHash = manifest?.contentHash ?: existing?.contentHash,
             chatId = document.chatId,
             messageId = document.messageId,
@@ -583,6 +591,7 @@ class SyncRepositoryImpl(
             return ReconcileResult.INSERTED
         }
 
+        staleNote?.let { pathOf(it).delete() }
         return when {
             existing == null -> {
                 fileDao.upsert(entity)
@@ -634,6 +643,7 @@ class SyncRepositoryImpl(
         private const val ICON_MARKER = "#teledrive-icon"
         private const val PAGE_SIZE = 100
         private const val MAX_PAGES = 2000
+        private const val SQL_BATCH = 500
         private const val CATCH_UP_INTERVAL_MS = 60_000L
         private const val LIVE_BATCH_MS = 2_000L
     }
