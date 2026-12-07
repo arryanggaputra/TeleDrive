@@ -28,6 +28,7 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import javax.imageio.ImageIO
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -275,7 +276,10 @@ class DesktopThumbnailStore(
         return streamSemaphore.withPermit {
             // An earlier caller may have grabbed this video while this one waited.
             cachedBytes(fileId)?.let { return@withPermit it }
-            withContext(Dispatchers.IO) { grabFromStream(entity, remoteFileId) }
+            // A grab outlives a caller that scrolls away: cancelling it after the download would
+            // skip saving the frame and deleting the partial file, and the next caller would
+            // stream it again.
+            withContext(Dispatchers.IO + NonCancellable) { grabFromStream(entity, remoteFileId) }
         }
     }
 
