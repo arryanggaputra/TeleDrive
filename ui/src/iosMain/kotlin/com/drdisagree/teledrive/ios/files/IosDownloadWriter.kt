@@ -8,12 +8,16 @@ import com.drdisagree.teledrive.core.io.exists
 import com.drdisagree.teledrive.core.io.freeSpaceBytes
 import com.drdisagree.teledrive.core.io.mkdirs
 import com.drdisagree.teledrive.core.io.sink
+import com.drdisagree.teledrive.ios.photos.PhotoLibrarySaver
 import okio.BufferedSink
 import okio.Path
 import okio.buffer
 import okio.use
 
-/** Downloads land in Documents/TeleDrive, which the Files app lists under On My iPhone. */
+/**
+ * Downloads land in Documents/TeleDrive, which the Files app lists under On My iPhone. Photos and
+ * videos are also added to the photo library.
+ */
 class IosDownloadWriter : DownloadWriter {
 
     override fun write(
@@ -29,7 +33,7 @@ class IosDownloadWriter : DownloadWriter {
         }
         val destination = target / unique
         destination.sink().buffer().use(body)
-        destination.toString()
+        destination.toString().also { PhotoLibrarySaver.saveIfMedia(it, fileName, mimeType) }
     }.getOrNull()
 
     override fun openPartial(
@@ -38,7 +42,12 @@ class IosDownloadWriter : DownloadWriter {
         folderPath: String?,
         token: String?
     ): PartialDownload? = runCatching {
-        FilePartialDownload.open(directoryFor(folderPath), fileName, token)
+        val partial = FilePartialDownload.open(directoryFor(folderPath), fileName, token)
+            ?: return@runCatching null
+        object : PartialDownload by partial {
+            override fun finish(): String? = partial.finish()
+                ?.also { PhotoLibrarySaver.saveIfMedia(it, fileName, mimeType) }
+        }
     }.getOrNull()
 
     override fun freeBytes(folderPath: String?): Long? = runCatching {

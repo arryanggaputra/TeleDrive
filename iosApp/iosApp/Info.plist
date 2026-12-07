@@ -62,6 +62,8 @@
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>TeleDrive backs up your photos and videos to your private Telegram channel.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>TeleDrive saves the photos and videos you download to your library.</string>
 	<key>PHPhotoLibraryPreventAutomaticLimitedAccessAlert</key>
 	<true/>
 	<key>NSFaceIDUsageDescription</key>

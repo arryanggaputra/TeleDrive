@@ -149,6 +149,15 @@ object PhotoLibraryExporter {
         }
     }
 
+    /**
+     * Marks an asset TeleDrive itself added to the library, a downloaded drive file, as exported
+     * under its drive [name]. Telegram already holds that name, so backup skips the asset instead of
+     * uploading the download as a second copy.
+     */
+    fun rememberSaved(id: String, name: String) {
+        remember(id, name)
+    }
+
     fun reset() = synchronized(lock) { root.deleteRecursively() }
 
     private suspend fun export(asset: PHAsset): Path? {
