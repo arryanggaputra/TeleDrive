@@ -37,9 +37,8 @@ struct TeleDriveApp: App {
             ComposeRootView()
                 .ignoresSafeArea()
                 .onOpenURL { url in
-                    // "Open in TeleDrive" hands over a copy in the Inbox folder.
-                    guard url.isFileURL else { return }
-                    TeleDriveIos.shared.openFiles(paths: [url.path])
+                    guard url.isFileURL, let copy = copyOpenedFile(url) else { return }
+                    TeleDriveIos.shared.openFiles(paths: [copy.path])
                 }
         }
         .onChange(of: scenePhase) { phase in
@@ -56,4 +55,32 @@ struct ComposeRootView: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
+}
+
+/**
+ * Documents open in place (the Files app lists the app's Documents folder only when they do), so
+ * "Open in TeleDrive" hands over the original file, possibly another app's or one in iCloud. It is
+ * read under its security scope into a temporary copy, which the importer takes over.
+ */
+private func copyOpenedFile(_ url: URL) -> URL? {
+    let scoped = url.startAccessingSecurityScopedResource()
+    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+    let directory = FileManager.default.temporaryDirectory
+        .appendingPathComponent("opened-\(UUID().uuidString)", isDirectory: true)
+    var copied: URL?
+    var coordinationError: NSError?
+    NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) { readable in
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let target = directory.appendingPathComponent(url.lastPathComponent)
+            try FileManager.default.copyItem(at: readable, to: target)
+            copied = target
+        } catch {
+            NSLog("TeleDrive: could not copy an opened file: \(error.localizedDescription)")
+        }
+    }
+    if let coordinationError {
+        NSLog("TeleDrive: could not read an opened file: \(coordinationError.localizedDescription)")
+    }
+    return copied
 }
