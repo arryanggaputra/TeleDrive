@@ -86,6 +86,9 @@ class IosThumbnailStore(
                 MimeTypes.isImage(entity.mimeType) ->
                     IosImages.thumbnailJpeg(file.toString(), MAX_DIMENSION)
 
+                MimeTypes.isVideo(entity.mimeType) ->
+                    IosImages.videoThumbnailJpeg(file.toString(), MAX_DIMENSION)
+
                 MimeTypes.isApk(entity.mimeType, file.name) ->
                     ApkIconExtractor.extractIconBytes(file)
                         ?.let { IosImages.thumbnailJpeg(it, MAX_DIMENSION) }

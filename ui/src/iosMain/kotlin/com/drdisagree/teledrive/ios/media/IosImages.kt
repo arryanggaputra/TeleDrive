@@ -4,8 +4,13 @@ import com.drdisagree.teledrive.ios.crypto.toByteArray
 import com.drdisagree.teledrive.ios.crypto.toNSData
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
+import platform.AVFoundation.AVAssetImageGenerator
+import platform.AVFoundation.AVURLAsset
+import platform.CoreGraphics.CGImageRelease
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
+import platform.CoreMedia.CMTimeMakeWithSeconds
+import platform.Foundation.NSURL
 import platform.UIKit.UIColor
 import platform.UIKit.UIGraphicsImageRenderer
 import platform.UIKit.UIGraphicsImageRendererFormat
@@ -22,6 +27,31 @@ internal object IosImages {
 
     fun thumbnailJpeg(bytes: ByteArray, maxDimension: Int): ByteArray? =
         UIImage.imageWithData(bytes.toNSData())?.let { scaledJpeg(it, maxDimension) }
+
+    /**
+     * A frame from one second in, or the first frame for shorter clips, turned upright by the
+     * track's transform.
+     */
+    fun videoThumbnailJpeg(path: String, maxDimension: Int): ByteArray? {
+        val asset = AVURLAsset(uRL = NSURL.fileURLWithPath(path), options = null)
+        val generator = AVAssetImageGenerator(asset = asset).apply {
+            appliesPreferredTrackTransform = true
+            maximumSize = CGSizeMake(maxDimension.toDouble(), maxDimension.toDouble())
+        }
+        for (seconds in VIDEO_FRAME_SECONDS) {
+            val frame = generator.copyCGImageAtTime(
+                CMTimeMakeWithSeconds(seconds, VIDEO_TIMESCALE),
+                actualTime = null,
+                error = null
+            ) ?: continue
+            try {
+                return scaledJpeg(UIImage.imageWithCGImage(frame), maxDimension)
+            } finally {
+                CGImageRelease(frame)
+            }
+        }
+        return null
+    }
 
     fun pixelSize(path: String): Pair<Int, Int>? {
         val image = UIImage.imageWithContentsOfFile(path) ?: return null
@@ -51,4 +81,6 @@ internal object IosImages {
     }
 
     private const val JPEG_QUALITY = 0.85
+    private const val VIDEO_TIMESCALE = 600
+    private val VIDEO_FRAME_SECONDS = doubleArrayOf(1.0, 0.0)
 }
